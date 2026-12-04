@@ -3,7 +3,7 @@
 ## Architecture
 
 - [Data Platform viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/data-platform-v16.html)
-- [ML & LLM Platform viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v19.html)
+- [ML & LLM Platform viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v20.html)
 - [Architecture diagram index](diagrams/README.md)
 
 ## Components
@@ -13,7 +13,7 @@
 | Data and ML | [Component index](edai-1/README.md) · [Data contract](edai-1/data_contract.md) · [Processing jobs](edai-1/processing_jobs.md) · [Storage and feature stores](edai-1/data_storage.md) |
 | Training and serving | [Training](edai-1/training_notebook.md) · [Feature API](edai-1/feature_api.md) · [Serving release](edai-1/ci_serving.md) |
 | LLM and agents | [Component index](edai-2/README.md) · [Agent workflow](edai-2/llm_platform.md) · [Document indexing](edai-2/rag_orchestration.md) |
-| Monitoring | [Offline drift and scaling](architecture/ml-llm-platform-v19-notes.md) · [Observability](edai-2/observability.md) |
+| Monitoring | [Offline drift and scaling](architecture/ml-llm-platform-v20-notes.md#drift-and-scaling) · [Observability](edai-2/observability.md) |
 
 ## Operations
 

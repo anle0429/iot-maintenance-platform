@@ -2,7 +2,7 @@
 
 The assistant helps a technician investigate pump readings, failure risk and relevant maintenance passages. The coordinator delegates work to specialist agents and returns an answer that can be checked against their actual tool results.
 
-Open the current diagram and select **Agent calls** to see who calls each service. Select **Shared LLM** to follow requests to the private GPU or **RAG** to follow document lookup. [Current architecture and viewer](../architecture/ml-llm-platform-v19-notes.md)
+Open the current diagram and select **Agent calls** to see who calls each service. Select **Shared LLM** to follow requests to the private GPU or **RAG** to follow document lookup. [Current architecture and viewer](../architecture/ml-llm-platform-v20-notes.md)
 
 The earlier routing diagram below is part of the recorded GPU and agent checkpoint.
 
@@ -22,7 +22,7 @@ For a question such as “What is the failure risk for P-001, and what does the 
 3. If the investigation asks about changes across several pumps, Drift MCP gets a consistent cohort from the Feature API and asks Drift API for a Population Stability Index (PSI) comparison. In serving-model mode, it requires at least 32 operating machines and the training reference that matches the served model.
 4. The agents use the shared llm-d route to generate text on the private GPU. The specialists return their findings to the coordinator. The recorded acceptance check compares the resulting answer with both child tasks and the source records.
 
-[Tool contracts and backends](mcp_tools.md) · [Current Search and drift design](../architecture/ml-llm-platform-v19-notes.md) · [Recorded acceptance check](agent_runtime_validation.md)
+[Tool contracts and backends](mcp_tools.md) · [Current drift and scaling](../architecture/ml-llm-platform-v20-notes.md#drift-and-scaling) · [Recorded acceptance check](agent_runtime_validation.md)
 
 The [MMD sensor study](../edai-1/joint_cohort.md) evaluates a separate offline diagnostic.
 

@@ -36,17 +36,17 @@ Live prediction and agent requests require access to the private lab and a fresh
 
 ### ML and LLM Platform
 
-- **Training and release.** Kubeflow runs Spark logistic regression on a separate 60-day dataset. MLflow registers model versions. Jenkins stages the selected model in KServe and switches the Feature API after release checks pass.
-- **Prediction.** Feast materializes the eight model inputs into Redis. The Feature API checks their freshness and reads a prepared operating-state snapshot from Silver before sending eligible requests to KServe.
-- **Agents.** The coordinator delegates to specialists. Retrieval tools call the Feature API and the RAG Search API. The drift specialist compares input distributions with the reference for the model in use. The agents use a shared LLM on a private GPU.
+- **Training and release.** Kubeflow runs Spark logistic regression on a separate 60-day dataset. MLflow stores the model artifacts on the CPU VM. Jenkins packages the selected version in a predictor image. KServe loads the model from that image, and Jenkins switches the Feature API after release checks pass.
+- **Prediction.** Release preparation loads the eight model inputs from rolling Parquet into Redis via Feast and builds an operating-state snapshot from Silver telemetry. The Feature API reads Redis and the mounted snapshot, then sends eligible requests to KServe.
+- **Agents.** The kagent coordinator delegates to retrieval and drift agents. Retrieval MCP calls Feature API and RAG Search API. Drift MCP reads a cohort from Feature API and calls Drift API to compare it with the served model’s reference. All three agents use one model route to the private GPU.
 - **Monitoring.** Airflow compares a rolling Parquet window with a saved training reference for offline drift. Prometheus scrapes separate RAG Search and Drift MCP metrics.
 
-[Interactive viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v19.html) · [PNG](docs/architecture/ml-llm-platform-v19.png) · [SVG](docs/architecture/ml-llm-platform-v19.svg) · [Animated SVG](docs/architecture/ml-llm-platform-v19.animated.svg) · [Excalidraw](docs/architecture/ml-llm-platform-v19.excalidraw)
+[Interactive viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v20.html) · [PNG](docs/architecture/ml-llm-platform-v20.png) · [SVG](docs/architecture/ml-llm-platform-v20.svg) · [Animated SVG](docs/architecture/ml-llm-platform-v20.animated.svg) · [Excalidraw](docs/architecture/ml-llm-platform-v20.excalidraw)
 
-<a href="https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v19.html">
+<a href="https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v20.html">
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/architecture/ml-llm-platform-v19.png">
-  <img alt="Model training and serving, offline drift inputs, separate Search and Drift MCP metrics, and agent inference on a private GPU." src="docs/architecture/ml-llm-platform-v19.gif">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/architecture/ml-llm-platform-v20.png">
+  <img alt="MLflow artifacts packaged for KServe, MCP calls to separate APIs, and three kagent agents sharing one route to GPU inference." src="docs/architecture/ml-llm-platform-v20.gif">
 </picture>
 </a>
 
@@ -61,7 +61,7 @@ The large batch ingest, 60-day training run and streaming replay are separate wo
 | Check | Result | Evidence |
 |---|---|---|
 | Large batch ingest | Processed 102.45 GB of simulated JSONL through Bronze and Silver, yielding 316.8 million unique Silver readings. | [Ingest report](docs/edai-1/full_scale_ingest.md) |
-| Training dataset | A separate 60-day simulation produced 3.13 million eligible training rows. | [Dataset report](docs/edai-1/processing_jobs.md#medium-feature-dataset) |
+| Training dataset | A separate 60-day simulation produced 3.13 million eligible rows across the training, validation and test splits. | [Dataset report](docs/edai-1/processing_jobs.md#medium-feature-dataset) |
 | Model evaluation | The recorded training notebook measured F1 of 0.551 and PR-AUC of 0.615 on the held-out simulated period. | [Notebook results](docs/edai-1/training_notebook.md) |
 | Prediction | For 200 pumps, the API returned 195 predictions and rejected the five stopped pumps with HTTP 409. | [Serving report](docs/edai-1/final_handover.md) |
 | Agent investigation | A recorded request returned results from both specialists after four successful tool calls. | [Agent validation](docs/edai-2/agent_runtime_validation.md) |

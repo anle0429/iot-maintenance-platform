@@ -5,7 +5,7 @@ import json
 import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
-PRESENTATION_SHA256='bc8dbe2a11c3c6cb12217710372f66c81d7ad1b32ac0c37ff88e424aadb38662'
+PRESENTATION_SHA256='3006c8c57de43980f1d5125a11aa583ea8afb75dda3e7727ff79692bbed08b35'
 
 
 def presentation():

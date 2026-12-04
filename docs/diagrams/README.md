@@ -5,9 +5,13 @@
 | View | Follow this workflow | Files |
 |---|---|---|
 | Data Platform v16 | Airflow launches DP1–DP3 in Spark job containers. Follow each stage's reads and writes, or trace Kafka and Flink through monitoring publication. | [Viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/data-platform-v16.html) · [Static SVG](../architecture/data-platform-v16.svg) · [Excalidraw](../architecture/data-platform-v16.excalidraw) |
-| ML + LLM Platform v19 | Follow model training, prediction or agent calls. The offline PSI detail shows both inputs. The observability detail shows the separate Search and Drift scrape sources. | [Viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v19.html) · [Static SVG](../architecture/ml-llm-platform-v19.svg) · [Excalidraw](../architecture/ml-llm-platform-v19.excalidraw) · [Notes](../architecture/ml-llm-platform-v19-notes.md) |
+| ML + LLM Platform v20 | Trace the model artifact from MLflow to KServe, the MCP calls to their APIs, or the shared inference route for the three kagent agents. | [Viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v20.html) · [Static SVG](../architecture/ml-llm-platform-v20.svg) · [Excalidraw](../architecture/ml-llm-platform-v20.excalidraw) · [Notes](../architecture/ml-llm-platform-v20-notes.md) |
 
 Use **Read labels** for the small labels and select a flow to highlight its arrows. The root README uses GIF previews with a PNG fallback for reduced motion.
+
+In Data Platform v16, the Spark job cards next to the tables expand the work launched by Airflow. Dashed green arrows show what each Spark job reads, solid blue arrows show what it writes, and the brown disk arrow shows where the files are mounted. **Run D** names the recorded final streaming run whose SQLite snapshot Jupyter opens for SQL inspection.
+
+In ML + LLM Platform v20, **REF** means a repeated operator, file or service shown closer to the step that uses it. The three route cards inside **Agentgateway** belong to one gateway. **Trace** in the viewer highlights a drawn arrow and its endpoints. Moving dots illustrate direction.
 
 ## Recorded platform overview
 
@@ -75,7 +79,7 @@ Moving dots indicate authored direction with arbitrary independent timing. They 
 | KFP inputs | [Native load](../../ml/notebook_load.py), [PVC configuration](../../ml/kfp_cluster.py) | Mounted Parquet/registry; Feast queries contain only machine ID/time; labels are exported as id/label and joined one-to-one after retrieval. |
 | Versioning and promotion | [Five-stage pipeline](../../ml/kfp_versioned.py), [dataset versions](../../ml/mlflow_data_versions.py), [serving CI](../../scripts/ci-serving.py) | Incremental data publication, evaluated model candidate and separately selected/tested serving release. Candidate creation does not automatically promote serving. |
 | Prediction | [API runtime](../../services/feature_api/runtime.py), [model pin](../../services/predictor/binding.py) | Native values/timestamps, both clocks, eligibility and exact model provenance are checked; the response returns through API/gateway. |
-| Agent tools | [Agent definitions](../../infra/charts/iot-agents/templates/agents.yaml), [MCP runtime](../../services/mcp_tools/runtime.py) | Controller-routed delegation; specialist tool allowlists; per-Pod embedded reference state; 32–200 bounded API snapshots before PSI comparison (recorded cohort: 32). |
+| Agent tools | [Agent definitions](../../infra/charts/iot-agents/templates/agents.yaml), [MCP runtime](../../services/mcp_tools/runtime.py) | These earlier views show controller-routed delegation and the earlier embedded retrieval design. The current Retrieval MCP calls a separate RAG Search API. Drift MCP gets 32–200 machine snapshots from Feature API before comparing with Drift API. |
 | Shared generation | [ModelConfig](../../infra/agents/kagent-values.yaml), [observer](../../infra/charts/iot-llm-observer/templates/workload.yaml), [control proxy](../../tools/model-control/main.go) | All three roles reach llm-d, then observer/turn adapter and control, then the private GPU llama.cpp server; native replies return through the same route. |
 | Private access and traces | [Viewer](../../scripts/view-agent-gateway.py), [trace bridge](../../infra/llm_observer_routing.py) | PC loopback/IAP and verified upstream HTTPS are distinct. OTLP uses the exact private trace route, separate from model selection. |
 

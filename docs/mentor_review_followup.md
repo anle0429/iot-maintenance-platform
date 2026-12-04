@@ -1,6 +1,6 @@
 # Mentor review follow-up
 
-Start with the two current platform views. Data Platform v16 puts DP1–DP3 in the Spark execution path. ML + LLM v19 shows the inputs to offline drift and the separate metrics for RAG Search and Drift MCP. [Current diagrams](diagrams/README.md#current-platform-diagrams)
+Start with the two current platform views. Data Platform v16 puts DP1–DP3 in the Spark execution path. ML + LLM v20 shows where the predictor loads its model, which APIs the MCP tools call and how the three kagent agents reach the GPU. [Current diagrams](diagrams/README.md#current-platform-diagrams)
 
 ## CPU lab checks on November 24, 2026
 
