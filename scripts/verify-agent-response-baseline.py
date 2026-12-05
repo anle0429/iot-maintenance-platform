@@ -5,6 +5,9 @@ import re
 import sys
 from integration_evidence import ROOT, capsule, read, sources
 
+if not __debug__:
+    raise RuntimeError('Evidence verifiers require assertions. Run Python without optimization.')
+
 sys.path.insert(0, str(ROOT))
 from agents.answer_acceptance import native_tools
 

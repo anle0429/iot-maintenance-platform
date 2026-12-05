@@ -2,7 +2,7 @@
 
 import json,tempfile,unittest,os
 from pathlib import Path
-from unittest.mock import patch
+from pytest import MonkeyPatch
 from ml.kfp_artifacts import publish
 from ml.training_contract import save
 
@@ -27,7 +27,8 @@ class KfpArtifactTests(unittest.TestCase):
         """Share new sibling-task directories while leaving ordinary workspace directories private."""
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);base=root/'artifacts';base.mkdir();base.chmod(0o777)
-            with patch.dict(os.environ,{'IOT_KFP_LOCAL_ARTIFACT_ROOT':str(base)}):
+            with MonkeyPatch.context() as scope:
+                scope.setenv('IOT_KFP_LOCAL_ARTIFACT_ROOT',str(base))
                 save(base/'pipeline'/'first'/'descriptor',{'passed':True})
                 save(root/'ordinary-workspace'/'descriptor',{'passed':True})
             self.assertEqual(json.loads((base/'pipeline/first/descriptor').read_text()),{'passed':True})

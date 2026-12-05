@@ -23,6 +23,7 @@ from agents.gateway_acceptance import verify_delegation_paths
 from agents.admission_ci import require_policy_phase
 from agents.ci_contract import release_identity, require_receipt
 from agents.prompt_registry import prompt_pins
+from scripts.git_sources import git_blobs
 
 POLICIES = ['infra/policy/agent-admission.rego', 'infra/policy/agent-admission-approved.json', 'agents/response-policy.json']
 REQUIRED_SOURCE = {'agents/admission.py', 'agents/admission_cases.py', 'agents/policy_execution.py',
@@ -124,7 +125,7 @@ def verify_source_packets(files):
     """Bind both complete as-run packets to immutable Git/archive bytes and the final gateway contract."""
     import subprocess
     from scripts.evidence_bundle import INDEX_SHA256, checked_index
-    from scripts.git_sources import git_blobs, git_environment, resolve_commit
+    from scripts.git_sources import git_environment, resolve_commit
     from infra.agentgateway import candidate
 
     inventory_raw = (ROOT/'docs/evidence-archive/manifest.json').read_bytes()
@@ -501,11 +502,12 @@ def verify_ci(files, denied_prefix, allowed_prefix, denied_artifacts_prefix, all
     require(seal.get('format') == 'iot-sealed-llm-ci-v1' and isinstance(seal.get('files'), dict)
             and critical <= set(seal['files']) and re.fullmatch('[0-9a-f]{40}', str(seal.get('commit'))), 'Incomplete native CI source seal')
     require(expected_source_files is None or len(seal['files']) == expected_source_files, 'CI source inventory count differs')
+    as_run = git_blobs(ROOT, seal['commit'], sorted(critical))
     for name, digest in seal['files'].items():
         raw = payload(files, source_prefix+'tree/'+member_name(name))
         require(sha256(raw).hexdigest() == digest, 'As-run CI source changed: '+name)
         if name in critical:
-            require(raw.replace(b'\r\n', b'\n') == (ROOT/name).read_bytes().replace(b'\r\n', b'\n'), 'Current CI interpreter differs from as-run source: '+name)
+            require(raw == as_run[name], 'As-run CI source differs from immutable Git: '+name)
     digest = sha256(json.dumps(seal, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     assets = native_json(files, source_prefix+'tree/infra/policy/opa-assets.json')
     pins = {name: seal['files'][name] for name in POLICIES}

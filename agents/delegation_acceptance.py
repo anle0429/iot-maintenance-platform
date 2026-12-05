@@ -1,6 +1,6 @@
 """Verify coordinator answers against the actual delegated child sessions and their native MCP results."""
 import json
-from agents.answer_acceptance import KNOWLEDGE, final_answer, unique_object, verify_specialist
+from agents.answer_acceptance import KNOWLEDGE, final_answer, same_fields, unique_object, verify_specialist
 
 DELEGATES = {'iot_agents__NS__iot_retrieval': 'retrieval', 'iot_agents__NS__iot_drift': 'drift'}
 
@@ -55,8 +55,10 @@ def verify_coordinator(reply, children, *, knowledge_root=KNOWLEDGE, machine_id=
         checked = verify_specialist({'result': native}, role, knowledge_root=knowledge_root,
             machine_id=machine_id, window_id=window_id, machine_ids=machine_ids)
         delegated = json.loads(response['result'], object_pairs_hook=unique_object)
-        if final_answer(native) != delegated or answer[role] != delegated:
+        if not isinstance(delegated, dict) or not isinstance(answer[role], dict):
             raise ValueError('The coordinator changed or fabricated a child answer')
+        same_fields(delegated, final_answer(native))
+        same_fields(answer[role], delegated)
         verified[role] = checked
     return {'passed': True, 'task_id': task['id'], 'context_id': task['contextId'],
         'coordinator_delegation_verified': True, 'children': verified, 'coursework_complete': False,

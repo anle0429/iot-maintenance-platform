@@ -85,6 +85,17 @@ class DelegationAcceptanceTests(unittest.TestCase):
                             data['response']['output'] = json.dumps(value)
             with self.subTest(mode=mode), self.assertRaises(ValueError): verify(reply, children)
 
+    def test_coordinator_cannot_substitute_numbers_for_child_booleans(self):
+        """Keep JSON booleans typed even when Python considers integers equal."""
+        reply, children = case()
+        artifact = reply['result']['artifacts'][0]['parts'][0]
+        result = json.loads(artifact['text'])
+        result['retrieval']['simulated'] = 1
+        result['drift']['drift_establishes_failure'] = 0
+        artifact['text'] = json.dumps(result)
+        with self.assertRaises(ValueError):
+            verify(reply, children)
+
 
 if __name__ == '__main__':
     unittest.main()

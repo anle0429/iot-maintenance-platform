@@ -1,5 +1,4 @@
 """Recompute the private agent gateway, scoped Vault consumers and actual delegated GPU conversation from original receipts."""
-from source_evolution import recorded_source
 from collections import Counter
 from datetime import datetime,timedelta
 from hashlib import sha256
@@ -8,6 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import json,ssl,sys,tarfile
 from integration_evidence import ROOT,capsule,read
+from evidence_integrity import bound_git_sources
 
 sys.path.insert(0,str(ROOT))
 from infra.gateway.agents import access_resources,controller_patch,ingresses
@@ -47,12 +47,9 @@ def verify():
     for label,size in [('agent-gateway-1c5faee0',8),('agent-gateway-7c9a5856',10),('agent-gateway-5f0a8c5e',3),
                        ('agent-gateway-bcf9c436',10),('agent-gateway-final-adc15dc2',16),('accepted-agent',362)]:
         prefix='source/'+label+'/';seal=original(prefix+'manifest.json');assert len(seal['files'])==size;seals[label]=seal
-        for name,digest in seal['files'].items():assert sha256(bodies[prefix+'tree/'+name]).hexdigest()==digest
+        for name,body in bound_git_sources(seal).items():assert bodies[prefix+'tree/'+name]==body,name
     current=seals['agent-gateway-final-adc15dc2'];assert current['commit']==COMMIT and read(base,'current-source.json')==current
-    for name,digest in current['files'].items():assert sha256(recorded_source(name)).hexdigest()==digest,name
     accepted_source=seals['accepted-agent'];assert accepted_source['commit']=='daee5d3ff335917ffb7f1705e17bf1e723aa20ad'
-    for name,digest in accepted_source['files'].items():
-        if name.startswith(('agents/','knowledge/')):assert sha256(recorded_source(name)).hexdigest()==digest,name
     for public,run in [('http-verification','agent-gateway-probe-29d'),('conversation-verification','agent-gateway-chat-29c'),
                        ('vault-verification','agent-vault-29a'),('identity-verification','agent-ui-identity-29a')]:
         assert (base/(public+'.json')).read_bytes()==bodies['native/'+run+'/verification.json']

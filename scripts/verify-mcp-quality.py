@@ -1,4 +1,4 @@
-"""Independently verify the complete local MCP mutation ledger, original baseline and exact current source snapshot."""
+"""Independently verify the local MCP mutation ledger and its original source snapshot."""
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
@@ -7,16 +7,20 @@ import json
 import tomllib
 import xml.etree.ElementTree as ET
 from integration_evidence import ROOT, capsule, read, sources
+from evidence_integrity import bound_git_sources, changed_source_paths
 
 MANIFEST_SHA256 = '565e689dc4e0d52af9ef1ab89c6b4466e98622ff76dc4a0a4f6dfbd4d7b23b4e'
+AS_RUN_GIT_COMMIT = '93d9e460b108829a3329cfe3db18d68419aebcbf'
 
 
 def verify():
     """Recompute the strict result while retaining prior tool failures and separating local quality from deployment."""
     base, count = capsule('mcp-quality', MANIFEST_SHA256)
     assert count == 84
-    seal = sources(base, '.', current=True)
+    seal = sources(base, '.')
     assert len(seal['files']) == 50 and seal['base_commit'] == '5d6fdb4bab810b84339f4b696b563a444f05f0ba'
+    originals = bound_git_sources({'commit': AS_RUN_GIT_COMMIT, 'files': seal['files']})
+    changed = changed_source_paths(originals)
     baseline = json.loads((base / 'run/baseline.jsonl').read_text().strip())
     assert baseline[0] == {'job_id': 'baseline', 'mutations': []}
     assert baseline[1]['worker_outcome'] == 'normal' and baseline[1]['test_outcome'] == 'survived'
@@ -68,7 +72,8 @@ def verify():
     assert auth['native_deployment_verified'] is False
     return {'passed': True, 'payloads': count, 'local_tests': 132, 'source_files': len(seal['files']),
         'mutation_gate_passed': True, 'strict_score_percent': actual['strict_score_percent'],
-        'counts': actual['counts'], 'current_source_matches_tested_candidate': True,
+        'counts': actual['counts'], 'current_source_matches_tested_candidate': not changed,
+        'as_run_source_git_commit': AS_RUN_GIT_COMMIT, 'changed_since_recorded_run': changed,
         'native_candidate_deployment_verified': False, 'coursework_complete': False,
         'scope': 'Recorded single-worker Windows quality run, original baseline and complete default-operator inventory on four API modules. The two VM mutmut failures remain historical; their scores are not directly comparable to this engine. Native deployment, agent acceptance and remaining rubric work require separate proof.'}
 

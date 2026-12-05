@@ -1,5 +1,4 @@
 """Verify source-bound native MCP transport, rollout, API quality and authenticated load evidence offline."""
-from source_evolution import recorded_source
 from collections import Counter
 from hashlib import sha256
 import csv
@@ -7,8 +6,10 @@ import json
 import math
 import xml.etree.ElementTree as ET
 from integration_evidence import ROOT, capsule, read, sources, exited
+from evidence_integrity import git_blobs
 
 MANIFEST_SHA256 = '21c4cb7e7a3b391f14af3e4e893c0b0555143d498c5b69be8ddb2e19752b78db'
+AS_RUN_GIT_COMMIT = '19d24088e9513f39f9693eeb6baa6724e4184dad'
 
 
 def payload(call):
@@ -31,10 +32,14 @@ def verify():
     historical_differences = {}
     for prefix in ['success', 'load', 'quality-baseline']:
         recorded = sources(base, prefix)
-        changed = [name for name, pin in recorded['files'].items()
-                   if sha256(recorded_source(name)).hexdigest() != pin]
-        # The timestamp validation fix has separate local quality evidence; retain these original deployed bytes.
-        assert set(changed) <= {'services/mcp_tools/contracts.py'}
+        originals = git_blobs(ROOT, AS_RUN_GIT_COMMIT, recorded['files'])
+        changed = []
+        for name, pin in recorded['files'].items():
+            assert sha256(originals[name]).hexdigest() == pin, f'{prefix} as-run source differs from immutable Git: {name}'
+            path = (ROOT / name).resolve()
+            assert path.is_relative_to(ROOT), name
+            if not path.is_file() or path.read_bytes().replace(b'\r\n', b'\n') != originals[name].replace(b'\r\n', b'\n'):
+                changed.append(name)
         historical_differences[prefix] = changed
     seal = sources(base, 'success')
     for prefix in ['initial-namespace-failure', 'initial-feature-failure', 'initial-client-failure', 'initial-capacity-failure', 'initial-mutation']:
@@ -63,7 +68,7 @@ def verify():
                 assert len(calls) == 9 and payload(calls[0]) == payload(calls[1])
                 features = payload(calls[0]); prediction = payload(calls[2])
                 assert features['machine_id'] == 'P-001' and len(features['features']) == 8
-                assert features['clock_mode'] == 'simulation' and prediction['feature_trace'] == features
+                assert features['clock_mode'] == 'simulation' and prediction['feature_trace'] == features, 'MCP prediction trace differs'
                 assert prediction['model']['version'] == '6' and prediction['model']['production'] is True
                 assert prediction['prediction']['predicted_failure'] == int(prediction['prediction']['risk_score'] >= prediction['model']['threshold'])
                 assert prediction['model']['protocol_sha256'] == features['protocol_sha256']
@@ -133,7 +138,7 @@ def verify():
         categories.update(json.loads(path.read_bytes())['exit_code_by_key'].values())
     assert categories == {1: 531, 0: 398, -24: 16}
     assert mutation['stats']['total'] == sum(categories.values()) == 945 and mutation['complete_inventory']
-    assert not mutation['passed'] and mutation['mutation_score_percent'] == 100 * categories[1] / 945 < 80
+    assert not mutation['passed'] and mutation['mutation_score_percent'] == 100 * categories[1] / 945 < 80, 'Unexpected initial mutation result'
     assert not json.loads((base / 'initial-mutation/native/container.json').read_bytes())[0]['State']['OOMKilled']
     assert not read(base, 'initial-mutation/native/container.json')[0]['State']['Running']
     expanded = read(base, 'quality-final/native/verification.json')
@@ -142,7 +147,7 @@ def verify():
         updated_categories.update(json.loads(path.read_bytes())['exit_code_by_key'].values())
     assert updated_categories == {1: 594, 0: 343, -24: 8}
     assert expanded['complete_inventory'] and expanded['stats']['total'] == sum(updated_categories.values()) == 945
-    assert expanded['mutation_score_percent'] == 100 * 594 / 945 < 80 and not expanded['passed']
+    assert expanded['mutation_score_percent'] == 100 * 594 / 945 < 80 and not expanded['passed'], 'Unexpected expanded mutation result'
     exited(read(base, 'quality-final/native/container.json')[0], 1)
     assert 'ActiveState=failed' in (base / 'quality-final/native/unit.txt').read_text(encoding='utf-8')
     binding = read(base, 'quality-final/native/baseline-binding.json')
@@ -187,6 +192,7 @@ def verify():
             'branch_coverage_percent': 100 * 96 / 106, 'locust_requests': requests,
             'initial_mutation_gate_passed': False, 'initial_mutation_score_percent': mutation['mutation_score_percent'],
             'expanded_mutation_gate_passed': False, 'expanded_mutation_score_percent': expanded['mutation_score_percent'],
+            'as_run_source_git_commit': AS_RUN_GIT_COMMIT,
             'recorded_api_source_matches_current': not any(historical_differences.values()),
             'changed_since_recorded_deployment': historical_differences,
             'scope': 'Historical private MCP/REST transport, deployment, baseline API quality and feature-read load. Both recorded VM mutation gates failed. A later timestamp validation fix and local Cosmic Ray run have separate evidence; this capture does not prove their deployment. Agents, sandbox, CI and full LLM telemetry remain incomplete.'}

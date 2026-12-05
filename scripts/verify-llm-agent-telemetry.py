@@ -10,6 +10,7 @@ from integration_evidence import ROOT,capsule,read,exited
 sys.path.insert(0,str(ROOT))
 from infra.llm_observer_routing import TRACE_ENV,TRACE_PATH,TRACE_CLUSTER,controller_trace_environment,private_trace_route
 from agents.delegation_acceptance import verify_coordinator
+from scripts.git_sources import git_blobs
 
 MANIFEST='90713b10b9e74a30bc1c3148fe85dfde711c33cac9b1c9461b96b6115d0dce7e'
 
@@ -55,8 +56,10 @@ def verify():
         for n,digest in source['files'].items():assert sha256(bodies['source/'+prefix+'/tree/'+n]).hexdigest()==digest,n
     for n in ['infra/llm_observer_routing.py','scripts/promote-llm-observer.py']:
         assert recorded_source(n)==bodies['source/rollout-1bc089e6/tree/'+n]
-    for n in ['agents/answer_acceptance.py','agents/delegation_acceptance.py','agents/response-policy.json']:
-        assert recorded_source(n)==bodies['source/accepted-agent/tree/'+n]
+    agent_source=native('source/accepted-agent/manifest.json')
+    names=['agents/answer_acceptance.py','agents/delegation_acceptance.py','agents/response-policy.json']
+    for n, original in git_blobs(ROOT,agent_source['commit'],names).items():
+        assert original==bodies['source/accepted-agent/tree/'+n], n
     for label,invocation in [('iot-llm-observer-rollout-29b','7c0137e4774a42fa9324f195ec908df6'),
                              ('iot-agent-feature-29m','31a740564de64890a7483cd2d81ba7a7'),('iot-agent-observation-29a','43de55832aff44bdae902f86f395697d')]:
         entries=[json.loads(v) for v in bodies['units/'+label+'/journal.stdout'].splitlines()]

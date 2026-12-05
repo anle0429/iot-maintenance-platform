@@ -18,11 +18,45 @@ def verified(base,count,native_count):
     return read
 
 
-def source_bindings(seal):
-    """Verify every declared source/input against its immutable Git blob; return the checked count."""
+def bound_git_sources(seal):
+    """Return source bytes after validating every declared SHA-256 against immutable Git."""
     blobs=git_blobs(ROOT,seal['commit'],seal['files'])
-    for n,h in seal['files'].items():assert sha256(blobs[n]).hexdigest()==h,n
-    return len(seal['files'])
+    for n,h in seal['files'].items():
+        if sha256(blobs[n]).hexdigest()!=h:
+            raise AssertionError('As-run source differs from immutable Git: '+n)
+    return blobs
+
+
+def source_bindings(seal):
+    """Return the number of declared inputs independently authenticated against Git."""
+    return len(bound_git_sources(seal))
+
+
+def changed_source_paths(originals):
+    """Report working-tree drift separately from immutable source verification."""
+    changed=[]
+    for name, raw in sorted(originals.items()):
+        path=(ROOT/name).resolve()
+        if not path.is_relative_to(ROOT):
+            raise ValueError('Source comparison escaped the repository: '+name)
+        if not path.is_file() or path.read_bytes().replace(b'\r\n',b'\n')!=raw.replace(b'\r\n',b'\n'):
+            changed.append(name)
+    return changed
+
+
+def historical_mcp_cache_bindings(sources):
+    """Validate both cached quality manifests against an already Git-bound CI source packet."""
+    result={}
+    for name in ('mcp-quality','mcp-quality-native'):
+        raw=sources.get(f'docs/evidence/{name}/source/manifest.json',b'{}')
+        files=json.loads(raw).get('files')
+        if not isinstance(files,dict) or not files:
+            raise ValueError('Historical MCP quality inventory is incomplete: '+name)
+        for path,pin in files.items():
+            if path not in sources or sha256(sources[path]).hexdigest()!=pin:
+                raise ValueError('Historical MCP quality source differs: '+path)
+        result[name]={'files':len(files),'manifest_sha256':sha256(raw).hexdigest()}
+    return result
 
 
 def executable_python_tree(source):

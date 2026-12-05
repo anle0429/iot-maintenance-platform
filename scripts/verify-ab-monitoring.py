@@ -1,6 +1,6 @@
 """Independently check saved PC monitoring receipts, source hashes and all26 plotted values without project imports."""
-from git_sources import historical_blob
-from evidence_integrity import documentation_equivalent,executable_python_tree
+from git_sources import git_blobs
+from evidence_integrity import bound_git_sources,changed_source_paths,documentation_equivalent,executable_python_tree
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path,PurePosixPath
@@ -18,11 +18,13 @@ def main():
         raw=(base/name).read_bytes();assert len(raw)==item['bytes']<1_000_000 and digest(raw)==item['sha256'],name
     assert sum(x['bytes'] for x in manifest['files'].values())==manifest['payload_bytes']
     assert len(proof['source_files'])==len(proof['executed_worktree_sha256'])==77
+    comparison_commit='fb342881841806575c1a86956536b22cf274bca2'
+    originals=bound_git_sources({'commit':commit,'files':proof['source_files']})
+    comparison=git_blobs(root,comparison_commit,originals)
     changed=[];superseded=[]
     for name,expected in proof['source_files'].items():
         assert not PurePosixPath(name).is_absolute() and '..' not in PurePosixPath(name).parts
-        git=historical_blob(root, commit+':'+name);assert digest(git)==expected,name
-        raw=(root/name).read_bytes()
+        git=originals[name];raw=comparison[name]
         if raw!=git and raw.replace(b'\r\n',b'\n')!=git and not documentation_equivalent(git,raw,Path(name).suffix):
             # Native CI later changed export permissions and mutation workspace copying, outside this PC HTTP experiment.
             if name=='scripts/ci-serving.py':
@@ -63,7 +65,7 @@ def main():
     projected=read('ledger-observations.json');rows=[dict(zip(projected['columns'],row,strict=True)) for row in projected['rows']]
     assert len(rows)==len({r['request_id'] for r in rows})==800
     counts=Counter();snapshots={v:set() for v in ['baseline','candidate']};cycles={};expected={i:{} for i in range(1,7)}
-    portable=json.loads((root/'models/pump-failure-v1/portable.json').read_text(encoding='utf-8'))
+    portable=json.loads(originals['models/pump-failure-v1/portable.json'])
     features=projected['feature_values'];z=portable['intercept']+sum((features[n]-mean)/std*weight if std else 0 for n,mean,std,weight in zip(portable['features'],portable['mean'],portable['std'],portable['coefficients'],strict=True))
     score=1/(1+math.exp(-z)) if z>=0 else math.exp(z)/(1+math.exp(z))
     for row in rows:
@@ -135,7 +137,9 @@ def main():
                 height,width=struct.unpack('>HH',raw[offset+3:offset+7]);dimensions=(width,height);break
             offset+=size
         assert dimensions==(1280,720)
-    print('PASS20payload hashes /77historical source bindings /800trial assignments+scores /26values per query engine /6panels /actual scrape loss+recovery /loopback+cleanup. Superseded CI/test code only:',superseded,'; used HTTP helpers/API/monitoring unchanged. Historical tests are not the expanded current suite. No native deployment claim.')
+    print('PASS: 20 payload hashes, 77 historical source bindings, 800 trials, 26 values per query engine and 6 panels.')
+    print('Retained HTTP and monitoring comparison at',comparison_commit,'changes:',superseded)
+    print('Working-tree differences from the experiment:',changed_source_paths(originals))
 
 
 if __name__=='__main__':main()

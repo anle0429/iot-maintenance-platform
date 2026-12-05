@@ -48,6 +48,7 @@ class Lab:
     """Represent the external Helm/Redis effects for the refresh coordinator."""
 
     def __init__(self):
+        """Seed the retained release and its original service settings for refresh tests."""
         self.old = {'revision': 12, 'values': {'revisionMarker': 'observe-jenkins-91',
             'env': [{'name': 'IOT_KSERVE_URL', 'value': 'http://iot-pump-serve-jenkins-97-predictor.iot-serving.svc.cluster.local'},
                     {'name': 'IOT_FEAST_REDIS', 'value': 'online-serve-jenkins-97.iot-features.svc.cluster.local:6379'},

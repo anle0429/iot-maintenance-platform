@@ -123,6 +123,18 @@ class ActualDelegationCiEvidenceTests(unittest.TestCase):
         self.assertEqual(result['allowed_gpu_output_token_delta'], 1139.0)
         self.assertTrue(result['accepted_coordinator']['coordinator_delegation_verified'])
 
+    def test_rehashed_critical_ci_source_cannot_replace_git_blob(self):
+        """A self-consistent edited CI seal cannot redefine the code used by the recorded build."""
+        files = dict(self.files)
+        name = 'agents/delegation_acceptance.py'
+        path = 'source-ci/tree/' + name
+        files[path] += b'\n# altered captured coordinator\n'
+        seal = json.loads(files['source-ci/manifest.json'])
+        seal['files'][name] = CHECK.sha256(files[path]).hexdigest()
+        files['source-ci/manifest.json'] = review.encoded(seal)
+        with self.assertRaisesRegex(ValueError, 'As-run CI source differs from immutable Git'):
+            self.verify(files)
+
     def test_review_index_checks_initial_and_post_ci_conversations_separately(self):
         """The actual UI-owned pair and the actual post-Helm pair require their own child histories and wire logs."""
         def conversation(prefix, *, initial=False):

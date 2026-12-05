@@ -1,11 +1,11 @@
 """Verify the sealed restart recovery and paired native agent configurations, including failed predecessor tasks."""
-from source_evolution import recorded_source
 from datetime import datetime,timedelta
 from hashlib import sha256
 from io import BytesIO
 from pathlib import PurePosixPath
 import importlib.util,json,sys,tarfile
 from integration_evidence import ROOT,capsule,read
+from evidence_integrity import bound_git_sources
 sys.path.insert(0,str(ROOT))
 from agents.ab_configuration import VARIANTS,comparison_summary,configuration_plan
 from agents.answer_acceptance import verify_specialist,native_tools
@@ -38,15 +38,11 @@ def verify():
     assert metadata['current_native_credentials_scanned'] and metadata['pc_actual_gpu_join_credential_scanned']
     assert not metadata['recompressed_or_rewritten_on_pc'] and not metadata['workloads_rerun_for_capture']
     bodies=unpack(raw);native=lambda name:json.loads(bodies[name]);out=lambda name:'native/'+name+'/'
-    current={'demo-resume-5b234e25','substrate-members-224ef519','agent-ab-7c59f103','cpu-standby-f10af11a','worker-address-4e6ed69f','agent-study-2015d649','agent-ab-view-2015d649'}
     folders={n.split('/')[1] for n in bodies if n.startswith('source/')};assert len(folders)==9
     for folder in folders:
         prefix='source/'+folder+'/';seal=native(prefix+'manifest.json')
-        for name,pin in seal['files'].items():
-            original=bodies[prefix+'tree/'+name];assert sha256(original).hexdigest()==pin
-            if folder in current:
-                working=recorded_source(name)
-                assert working==original or working.replace(b'\r\n',b'\n')==original,name
+        for name,original in bound_git_sources(seal).items():
+            assert bodies[prefix+'tree/'+name]==original,name
     config=out('agent-ab-deploy-30b');accepted=native(config+'verification.json');assert accepted['passed'] and accepted['resumed_existing_variants']
     policy=native('source/agent-ab-7c59f103/tree/agents/response-policy.json')
     plan=configuration_plan(native(config+'model-before.json'),native(config+'retrieval-before.json'),policy)

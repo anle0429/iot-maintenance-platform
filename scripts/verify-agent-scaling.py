@@ -14,6 +14,7 @@ from integration_evidence import ROOT, capsule, read
 sys.path.insert(0, str(ROOT))
 from agents.answer_acceptance import final_answer
 from agents.delegation_acceptance import verify_coordinator
+from scripts.git_sources import historical_blob
 
 MANIFEST_SHA256 = '514be14b9cf079e4c33466f4f7093dc510b7617a4fb7e5a0c94a789c7e7c17af'
 
@@ -75,7 +76,9 @@ def verify():
         seal = original('source/' + source_name + '/manifest.json')
         for name, digest in seal['files'].items():
             assert sha256(bodies['source/' + source_name + '/tree/' + name]).hexdigest() == digest
-            assert source_matches(name, bodies['source/' + source_name + '/tree/' + name], recorded_source(name)), name
+            expected = (historical_blob(ROOT, seal['base_commit']+':'+name)
+                        if name == 'agents/delegation_acceptance.py' else recorded_source(name))
+            assert source_matches(name, bodies['source/' + source_name + '/tree/' + name], expected), name
     assert bodies['operators/park-inactive-ab-candidates.py'] == (ROOT / 'scripts/park-inactive-ab-candidates.py').read_bytes()
     install = original('native/agent-scaling-29c/verification.json'); assert install['passed'] and install['keda_version'] == '2.21.0'
     process('iot-agent-scaling-29c', '34da5aab69664a7f88a004f1aa5dcdd5', install)

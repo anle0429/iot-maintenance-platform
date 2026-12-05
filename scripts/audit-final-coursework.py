@@ -10,10 +10,16 @@ import re
 import subprocess
 import sys
 import time
-from evidence_bundle import materialize
-from documentation_paths import current_path
+
+if not __debug__:
+    raise RuntimeError('Evidence verifiers require assertions. Run Python without optimization.')
 
 ROOT = Path(__file__).resolve().parents[1]
+if __name__ == '__main__':
+    sys.path.insert(0, str(ROOT))
+from scripts.evidence_bundle import materialize
+from scripts.documentation_paths import current_path
+
 SOURCE_SNAPSHOT_SHA256 = '66b8c73d65bb101b2966e1155898d080901002a6fcbd2c1432063befca871ae3'
 LLM_SNAPSHOT_SHA256 = '947df230e73d6960fc28781cbf702a650d14e0142680db9288d1468f59ccb72f'
 TRANSLATION_SHA256 = {'ML': 'e08a2544db9073401c595c70f834b30aabedeb8c4b26b1cf7b6a3b7c2dca60c1',

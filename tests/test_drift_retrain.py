@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
 from unittest.mock import patch
+from pytest import MonkeyPatch
 import json, sqlite3, unittest
 from feature_store import drift_retrain as adapter
 from ml.drift_retrain import FIELDS, digest, process
@@ -134,7 +135,8 @@ class DriftRetrainTests(unittest.TestCase):
         """No-drift intervals have no child, while an explicit probe reuses one durable handoff."""
         monitoring, run_id, attempt = self.dispatch_fixture()
         submission = {'monitoring_attempt': attempt}
-        with patch.dict('os.environ', IOT_ROOT=str(self.root)):
+        with MonkeyPatch.context() as scope:
+            scope.setenv('IOT_ROOT',str(self.root))
             self.assertIsNone(adapter.prepare_dispatch(monitoring, run_id))
             self.assertEqual(adapter.prepare_dispatch(monitoring, run_id, True), submission)
             self.assertEqual(adapter.prepare_dispatch(monitoring, run_id, True), submission)
@@ -148,7 +150,8 @@ class DriftRetrainTests(unittest.TestCase):
         monitoring, run_id, attempt = self.dispatch_fixture()
         child = 'candidate-' + attempt
         self.drift(2)
-        with patch.dict('os.environ', IOT_ROOT=str(self.root)):
+        with MonkeyPatch.context() as scope:
+            scope.setenv('IOT_ROOT',str(self.root))
             with self.assertRaisesRegex(ValueError, 'monitoring dispatch'):
                 adapter.execute({'monitoring_attempt': attempt}, child, 1)
             dispatch = adapter.prepare_dispatch(monitoring, run_id)

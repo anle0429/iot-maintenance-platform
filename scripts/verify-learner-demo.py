@@ -1,5 +1,4 @@
 """Authenticate the fresh learner demonstration, failed predecessor and narrow native monitoring repair."""
-from source_evolution import recorded_source
 from datetime import datetime, timedelta
 from hashlib import sha256
 from io import BytesIO
@@ -11,7 +10,7 @@ from agents.answer_acceptance import native_tools, verify_specialist
 from agents.delegation_acceptance import verify_coordinator
 from agents.probe import QUESTIONS
 from infra.llm_steady_state import monitoring_configuration, observer_deployment
-from scripts.evidence_integrity import source_bindings
+from scripts.evidence_integrity import bound_git_sources, source_bindings
 from scripts.git_sources import git_blobs
 
 MANIFEST = '00a890476fe64955ee77b9cae1e7aba24a33deaaf5e950f8bf66c4107ef7799b'
@@ -50,11 +49,9 @@ def verify():
     bodies = unpack(raw); native = lambda n: json.loads(bodies[n]); out = lambda n: 'native/'+n+'/'
     for folder, expected in [('learner-demo-f845b5b', 14), ('steady-cd42ddc', 3)]:
         prefix = 'source/'+folder+'/'; seal = native(prefix+'manifest.json')
-        assert source_bindings(seal) == expected
-        for name, pin in seal['files'].items():
-            original = bodies[prefix+'tree/'+name]
-            assert sha256(original).hexdigest() == pin
-            assert recorded_source(name).replace(b'\r\n', b'\n') == original.replace(b'\r\n', b'\n'), name
+        assert len(seal['files']) == expected
+        for name, original in bound_git_sources(seal).items():
+            assert bodies[prefix+'tree/'+name] == original, name
     helper = bodies['helpers/iot-refresh-demo-feature-29k.py']
     assert sha256(helper).hexdigest() == 'ec2be13e02a218a5e583c7006ce418648ee8bb1829acb1c5d9b10f89e41552c0'
     assert helper == git_blobs(ROOT, '51b3f10853014b9a33325aa113a01f6697b4aa21', ['scripts/refresh-agent-features.py'])['scripts/refresh-agent-features.py']

@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 import re
 from integration_evidence import ROOT, capsule, read, sources, exited
+from evidence_integrity import bound_git_sources, changed_source_paths
 
 MANIFEST_SHA256 = '92bae197a9884ad9759064202c19da1bf9321a73bb2462972a09cb89433a946f'
 
@@ -17,8 +18,11 @@ def verify():
     """Bind the local-tested modules to native build/test/deployment receipts without substituting them for agent proof."""
     base, count = capsule('mcp-quality-native', MANIFEST_SHA256)
     assert count == 171
-    seal = sources(base, '.', current=True)
+    seal = sources(base, '.')
     assert len(seal['files']) == 64
+    as_run_commit = 'a1e2b76666626b4295dfc24dc2f170601d4ab379'
+    originals = bound_git_sources({'commit': as_run_commit, 'files': seal['files']})
+    changed = changed_source_paths(originals)
     local = ROOT / 'docs/evidence/mcp-quality/source/manifest.json'
     assert seal['tested_candidate_manifest_sha256'] == sha256(local.read_bytes()).hexdigest()
     assert all(seal['files'][name] == pin for name, pin in json.loads(local.read_bytes())['files'].items())
@@ -104,7 +108,8 @@ def verify():
     return {'passed': True, 'payloads': count + process_count, 'source_files': len(seal['files']), 'native_tests': 132,
         'line_coverage_percent': line, 'branch_coverage_percent': branch, 'native_tool_calls': calls,
         'native_mcp_probes': 4, 'controlled_atomic_rollbacks': 2, 'replicas_per_role': 2,
-        'current_source_matches_native_release': True, 'full_agent_acceptance': False, 'coursework_complete': False,
+        'current_source_matches_native_release': not changed, 'as_run_source_git_commit': as_run_commit,
+        'changed_since_recorded_run': changed, 'full_agent_acceptance': False, 'coursework_complete': False,
         'scope': 'Native Linux API tests, same source as the local mutation candidate, deployed MCP image, authenticated SDK calls and rollback. Historical load remains a separate versioned measurement; conversations, sandbox boundaries, autoscaling, CI and telemetry remain open.'}
 
 

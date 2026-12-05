@@ -6,6 +6,7 @@ import json
 import tempfile
 import unittest
 from unittest.mock import patch
+from scripts import source_evolution
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('integration_evidence', ROOT / 'scripts/integration_evidence.py')
@@ -38,7 +39,8 @@ class IntegrationEvidenceIntegrityTests(unittest.TestCase):
             snapshot.mkdir(parents=True); (snapshot / 'code.py').write_bytes(b'print(1)\n')
             (snapshot.parent / 'manifest.json').write_text(json.dumps({'files': {'code.py': sha256(b'print(1)\n').hexdigest()}}))
             current = root / 'code.py'; current.write_bytes(b'print(1)\n')
-            with patch.object(READER, 'ROOT', root):
+            with (patch.object(READER, 'ROOT', root), patch.object(source_evolution, 'ROOT', root),
+                  patch.object(source_evolution, 'reviewed_inventories', return_value=({}, {'files': {}}))):
                 self.assertTrue(READER.sources(base, 'run', current=True)['files'])
                 current.write_bytes(b'print(2)\n')
                 with self.assertRaises(AssertionError): READER.sources(base, 'run', current=True)

@@ -42,7 +42,7 @@ class FeatureRuntime:
         if machine not in self.context['machines']:raise KeyError(machine)
         status=self.context['machines'][machine]
         event=aware(status['event_ts']);received=aware(status['received_ts'])
-        if status['status'] not in ['operating','failed','maintenance'] or not 0<=(self.as_of-event).total_seconds()<=600 or received>self.as_of:raise Unavailable('Operating context is stale or unavailable')
+        if status['status'] not in ['operating','failed','maintenance'] or not 0<=(self.as_of-event).total_seconds()<=600 or not event<=received<=self.as_of:raise Unavailable('Operating context is stale or unavailable')
         raw=self.backend.fetch(machine)
         fields=list(FeatureVector.model_fields)
         if set(raw['values'])!=set(fields) or set(raw['timestamps'])!=set(fields):raise Unavailable('Incomplete native feature schema')

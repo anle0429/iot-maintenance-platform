@@ -64,8 +64,11 @@ def run(args):
             client.set_model_version_tag('iot-pump-failure-v1',version.version,'production','false')
             client.set_model_version_tag('iot-pump-failure-v1',version.version,'data_version',link['data_version'])
     restored=mlflow.pyfunc.load_model('models:/iot-pump-failure-v1/'+str(version.version)).predict(features)
-    delta=float(np.max(np.abs(restored.risk_score.to_numpy()-sample.risk_score.to_numpy())))
-    if delta>1e-12:raise ValueError('Restored registry weights differ from actual Spark scores')
+    actual=restored.risk_score.to_numpy();expected=sample.risk_score.to_numpy()
+    if (actual.shape!=expected.shape or not np.isfinite(actual).all() or not np.isfinite(expected).all()
+            or not np.allclose(actual,expected,rtol=0,atol=1e-12)):
+        raise ValueError('Restored registry weights differ from actual Spark scores')
+    delta=float(np.max(np.abs(actual-expected)))
     if any(x.path=='data' for x in client.list_artifacts(run_id)):raise ValueError('Model run unexpectedly contains another full dataset copy')
     client.set_registered_model_alias('iot-pump-failure-v1','candidate',version.version)
     client.set_model_version_tag('iot-pump-failure-v1',version.version,'latest','true')

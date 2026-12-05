@@ -30,6 +30,7 @@ def test_serving_drift_uses_only_operating_rows_and_matching_training_reference(
     received = []
 
     async def call(base, path, body=None, **kwargs):
+        """Serve fixture responses for the bound Feature and Drift APIs."""
         if base == runtime.DRIFT_URL:
             if path == '/v1/drift/reference':
                 return {'reference_id': ref, 'lineage': current['lineage']}
@@ -43,6 +44,7 @@ def test_serving_drift_uses_only_operating_rows_and_matching_training_reference(
         return {'feature': machine(identifier), 'serving_model': model}
 
     async def immediate(*coroutines):
+        """Resolve fixture requests in order for a deterministic drift cohort."""
         return [await coroutine for coroutine in coroutines]
 
     monkeypatch.setattr(runtime, 'call', call)

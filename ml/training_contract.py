@@ -4,6 +4,7 @@ from datetime import datetime,timezone
 from hashlib import sha256
 import json,math,os
 from pathlib import Path
+from uuid import uuid4
 
 from ml.protocol import PROTOCOL_SHA256,load_protocol
 
@@ -33,8 +34,18 @@ def save(path,value):
             current.chmod(0o777)
     path.parent.mkdir(parents=True,exist_ok=True)
     if path.exists():raise ValueError('Preserve completed ML evidence: '+str(path))
-    pending=path.with_suffix('.pending');pending.write_text(json.dumps(value,indent=2,allow_nan=False)+'\n')
-    pending.replace(path)
+    body=json.dumps(value,indent=2,allow_nan=False)+'\n'
+    pending=path.with_name('.'+path.name+'.'+uuid4().hex+'.pending')
+    stream=pending.open('x')
+    try:
+        with stream:
+            stream.write(body)
+        # A hard link publishes the complete file and fails atomically if the name exists.
+        os.link(pending,path)
+    except FileExistsError as exc:
+        raise ValueError('Preserve completed ML evidence: '+str(path)) from exc
+    finally:
+        pending.unlink()
 
 
 def inventory(path):
@@ -46,10 +57,36 @@ def inventory(path):
 def verify_descriptor(path,kind):
     """Reject cross-stage output reuse or byte changes before opening training or holdout rows."""
     value=json.loads(Path(path).read_text())
-    if not value.get('passed') or value.get('kind')!=kind or value.get('protocol_sha256')!=PROTOCOL_SHA256:
+    if value.get('passed') is not True or value.get('kind')!=kind or value.get('protocol_sha256')!=PROTOCOL_SHA256:
         raise ValueError('Unverified ML input or frozen protocol mismatch')
-    for item in value.get('artifacts',[]):
-        if inventory(item['path'])!=item['files']:raise ValueError('ML artifact inventory changed')
+    artifacts=value.get('artifacts')
+    if not isinstance(artifacts,list) or not artifacts:
+        raise ValueError('ML artifact inventory is required')
+    roots={}
+    for item in artifacts:
+        if (not isinstance(item,dict) or not isinstance(item.get('path'),str) or not item['path']
+                or not isinstance(item.get('files'),dict) or not item['files']):
+            raise ValueError('ML artifact inventory is malformed')
+        root=Path(item['path']).resolve()
+        if root in roots or not root.is_dir() or inventory(root)!=item['files']:
+            raise ValueError('ML artifact inventory changed')
+        roots[root]=item['files']
+    if kind=='feast-cohort' and Path(value['path']).resolve() not in roots:
+        raise ValueError('Cohort read path is absent from the ML artifact inventory')
+    if kind=='temporal-split':
+        splits=value.get('split_paths')
+        if (not isinstance(splits,dict) or splits.keys()!={'train','validation','test'}
+                or not all(isinstance(p,str) and p for p in splits.values())
+                or {Path(p).resolve() for p in splits.values()}!=roots.keys() or len(roots)!=3):
+            raise ValueError('Split read paths differ from the ML artifact inventory')
+    if kind=='validation-selected-model':
+        model=Path(value['model_path']).resolve()
+        portable=Path(value['portable_path']).resolve()
+        bound={root/name for root,files in roots.items() for name in files}
+        if portable not in bound or not any(model in p.parents for p in bound):
+            raise ValueError('Model read paths differ from the ML artifact inventory')
+    if kind=='holdout-evaluation' and not any(name.startswith('predictions/') for name in next(iter(roots.values()))):
+        raise ValueError('Predictions are absent from the ML artifact inventory')
     return value
 
 

@@ -7,6 +7,7 @@ import importlib.util
 import json
 import tempfile
 import unittest
+from pytest import MonkeyPatch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('go_mutation_exec', ROOT / 'scripts/go-mutation-exec.py')
@@ -26,7 +27,9 @@ class StrictGoMutationTests(unittest.TestCase):
                 'MUTATE_ORIGINAL': str(original), 'MUTATE_CHANGED': str(changed),
                 'IOT_MUTATION_SOURCE_SHA256': sha256(b'original source').hexdigest(),
                 'IOT_GO': 'test-only-go', 'IOT_MUTATION_MIN_TESTS': '1'}
-            with patch.dict('os.environ', env), patch.object(runner.subprocess, 'run') as call:
+            with MonkeyPatch.context() as scope, patch.object(runner.subprocess, 'run') as call:
+                for name,value in env.items():
+                    scope.setenv(name,value)
                 if isinstance(result, Exception): call.side_effect = result
                 else: call.return_value = result
                 code = runner.main()

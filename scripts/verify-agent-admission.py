@@ -1,5 +1,4 @@
 """Verify original OPA capability/budget decisions and the actual denied and deployed production agent pipelines without starting services."""
-from source_evolution import recorded_source, recorded_quality_sources
 from collections import Counter
 from datetime import datetime,timedelta
 from hashlib import sha256
@@ -7,6 +6,7 @@ from io import BytesIO
 from pathlib import PurePosixPath
 import importlib.util,json,sys,tarfile,xml.etree.ElementTree as ET
 from integration_evidence import ROOT,capsule,read
+from evidence_integrity import bound_git_sources, historical_mcp_cache_bindings
 sys.path.insert(0,str(ROOT))
 from agents.admission import canonical,decision_value,require_same_admitted_input
 from agents.admission_cases import cases
@@ -54,12 +54,13 @@ def verify():
     scanned=json.loads(scan['verification.json']);assert scanned==read(base,'vault-scan.json') and scanned['passed']
     assert scanned['original_archive_sha256']==metadata['archive_sha256'] and scanned['native_payloads_scanned']==1833 and scanned['current_vault_root_and_unseal_values_scanned']>=2 and not scanned['native_execution_files_changed']
     folders={'agent-admission-b8251dec':9,'agent-admission-727cb6db':9,'ci-policy-388632450333af8c8f7cc925486c88f9c101c233':375,'ci-policy-'+COMMIT:375}
+    sources={}
     for folder,size in folders.items():
         prefix='source/'+folder+'/';seal=native(prefix+'manifest.json');assert len(seal['files'])==size
-        for name,pin in seal['files'].items():
-            original=bodies[prefix+'tree/'+name];assert sha256(original).hexdigest()==pin
-            if folder in {'agent-admission-727cb6db','ci-policy-'+COMMIT}:
-                current=recorded_source(name);assert current==original or current.replace(b'\r\n',b'\n')==original,name
+        sources[folder]=bound_git_sources(seal)
+        for name,original in sources[folder].items():assert bodies[prefix+'tree/'+name]==original,name
+    as_run=sources['ci-policy-'+COMMIT]
+    cache_bindings=historical_mcp_cache_bindings(as_run)
     declared=cases(json.loads((ROOT/'tests/fixtures/agent-admission-observed.json').read_bytes()));assert len(declared)==70 and sum(v['expected_allowed'] for v in declared)==4
     suite='native/agent-admission-contracts-30b/';proof=native(suite+'verification.json');assert proof==read(base,'policy-contracts-verification.json') and proof['passed']
     assert proof['allowed_cases']==4 and proof['denied_cases']==66 and proof['post_admission_tool_edit_rejected'] and proof['deployment_commands_run']==proof['model_requests']==0
@@ -96,7 +97,7 @@ def verify():
     assert native('native/agent-policy-ci-trigger-negative-30a/helm-before.json')==native('native/agent-policy-ci-finish-negative-30a/helm-after.json')
     assert generated(bodies['native/agent-policy-ci-trigger-negative-30a/model-before.prom'])==generated(bodies['native/agent-policy-ci-finish-negative-30a/model-after.prom'])
     negative_input=native(negative+'policy-decision/input.json');baseline=declared[0]['input'];expected=next(v['input'] for v in declared if v['id']=='unsafe-hardware-tool');assert negative_input==expected
-    policy=json.loads((ROOT/'agents/response-policy.json').read_bytes());counts=Counter();deltas={};windows=[];specialists=[]
+    policy=json.loads(as_run['agents/response-policy.json']);counts=Counter();deltas={};windows=[];specialists=[]
     for role in ['coordinator','retrieval','drift']:
         prefix='ci/llm-'+role+'-jenkins-5/';finish='native/agent-policy-ci-finish-production-'+role+'-30a/';trigger='native/agent-policy-ci-trigger-production-'+role+'-30a/'
         job=native(finish+'build.json');assert job['number']==5 and not job['building'] and job['result']=='SUCCESS'
@@ -130,7 +131,7 @@ def verify():
         else:
             checked=verify_specialist(response,role,knowledge_root=ROOT/'knowledge');specialists.append((role,response['result']))
             quality=api_quality(native(prefix+'api-tests/coverage.json'),ET.fromstring(bodies[prefix+'api-tests/junit.xml']));assert quality==phases['test']['fresh_api']
-            cached=phases['test']['contracts']['unchanged_mcp_quality_cache'];assert cached['source_bindings']==recorded_quality_sources() and not cached['fresh_mutation_run'] and cached['counts']['killed']==681 and sum(cached['counts'].values())==850
+            cached=phases['test']['contracts']['unchanged_mcp_quality_cache'];assert cached['source_bindings']==cache_bindings and not cached['fresh_mutation_run'] and cached['counts']['killed']==681 and sum(cached['counts'].values())==850
         assert checked==native(prefix+'agent-acceptance.json')==phases['verify']['actual_agent_acceptance']
         deltas[role]=generated(bodies[finish+'model-after.prom'])-generated(bodies[trigger+'model-before.prom']);assert deltas[role]==native(finish+'verification.json')['native_generated_token_delta']>0
     assert all(windows[i][1]<=windows[i+1][0] for i in range(2)) and deltas=={'coordinator':1139.,'retrieval':203.,'drift':494.}

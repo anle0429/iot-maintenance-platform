@@ -10,6 +10,7 @@ import tarfile
 import xml.etree.ElementTree as ET
 from git_sources import git_blobs
 from integration_evidence import ROOT, capsule, read
+from evidence_integrity import changed_source_paths
 
 
 class SourceLines(HTMLParser):
@@ -80,8 +81,7 @@ def verify():
     for name, pin in image['packaged_sha256'].items():
         original = files['source/tree/'+name]
         assert original == committed[name] and sha256(original).hexdigest() == pin
-        # The retained catalog has CRLF; compare canonical text on both sides, never rewrite original evidence.
-        assert (ROOT/name).read_bytes().replace(b'\r\n', b'\n') == original.replace(b'\r\n', b'\n'), name
+    changed = changed_source_paths({name: committed[name] for name in image['packaged_sha256']})
     index = read(base, 'source-index.json'); assert index['source_commit'] == commit and index['image_id'] == image['image_id']
     for alias, pin in index['files'].items():
         name = alias.removesuffix('.txt'); original = files['export/source/'+name]
@@ -168,7 +168,9 @@ def verify():
             assert tests.strip() in snapshot
         elif row['name'] == 'application-factory': assert 'def create_app' in snapshot and 'runtime' in snapshot
         else: assert '96%' in snapshot and '356' in snapshot
-    return {'passed': True, 'native_payloads': 89, 'sealed_sources': 375, 'current_packaged_texts': 24, 'tests': 132,
+    return {'passed': True, 'native_payloads': 89, 'sealed_sources': 375,
+            'archived_packaged_texts': 24, 'current_packaged_texts': 24-len(changed),
+            'changed_since_recorded_run': changed, 'tests': 132,
             'statements': '349/356', 'branches': '98/108', 'strict_cached_mutations': '681/850', 'original_captures': 7,
             'scope': 'Historical successful CI and later official report/source views; no new tests, mutations or business workloads.'}
 

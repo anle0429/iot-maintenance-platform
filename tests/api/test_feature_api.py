@@ -133,6 +133,26 @@ def test_stopped_machine_does_not_call_model(status):
     assert r.backend.calls==0
 
 
+def test_prediction_rejects_status_received_before_measurement():
+    """Refuse an impossible operating-context clock before calling the predictor."""
+    runtime = fixture_runtime()
+    runtime.context['machines']['P-001']['received_ts'] = (ASOF-timedelta(seconds=31)).isoformat()
+    with TestClient(create_app(runtime)) as client:
+        assert client.post('/v1/machines/P-001:predict').status_code == 503
+    assert runtime.backend.calls == 0
+
+
+def test_api_accepts_positive_prediction_at_pinned_threshold():
+    """Require the positive decision when the real API receives exactly the model threshold."""
+    runtime = fixture_runtime()
+    prediction = {'risk_score': 0.7, 'predicted_failure': 1}
+    runtime.backend.predict = lambda _: {'model': runtime.model_pin, 'predictions': [prediction]}
+    with TestClient(create_app(runtime)) as client:
+        response = client.post('/v1/machines/P-001:predict')
+    assert response.status_code == 200
+    assert response.json()['prediction'] == prediction
+
+
 @pytest.mark.parametrize('change',['missing','extra','missing_timestamp','inconsistent_timestamp','nonfinite','no_readings','string_count'])
 def test_native_bad_vector_is_rejected(change):
     'Verify native bad vector is rejected.'

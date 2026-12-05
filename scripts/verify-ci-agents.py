@@ -1,14 +1,14 @@
 """Verify separate native MCP/agent CI releases, original failures and complete delegated answers without starting services."""
-from source_evolution import recorded_source, validate_recorded_seal, recorded_required_inputs, recorded_quality_sources
 from datetime import datetime,timedelta,timezone
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 import json,re,subprocess,sys,tarfile,xml.etree.ElementTree as ET
 from integration_evidence import ROOT,capsule,read
+from evidence_integrity import bound_git_sources, historical_mcp_cache_bindings
 sys.path.insert(0,str(ROOT))
-from agents.ci_contract import release_identity,require_receipt,validate_source
-from agents.release_ci import MCP_RUNTIME,MCP_TESTS,api_quality,feature_lease,packaged_paths,ready_agents,required_inputs,unchanged_quality_source
+from agents.ci_contract import release_identity,require_receipt
+from agents.release_ci import MCP_RUNTIME,MCP_TESTS,api_quality,feature_lease,packaged_paths,ready_agents
 from agents.answer_acceptance import verify_specialist
 from agents.delegation_acceptance import verify_coordinator
 from ml.serving_ci import check_pods
@@ -89,14 +89,19 @@ def verify():
     assert capture['actual_secret_values_scanned']==10 and capture['credential_values_archived'] is False
     assert set(capture['source_revisions'])=={FIRST,SECOND,COMMIT}
     for commit,size in [(FIRST,360),(SECOND,362),(COMMIT,362)]:
-        seal=original('source/'+commit+'/manifest.json');assert seal['commit']==commit and len(seal['files'])==size
-        for name,digest in seal['files'].items():assert sha256(bodies['source/'+commit+'/tree/'+name]).hexdigest()==digest
-    seal=original('source/'+COMMIT+'/manifest.json');source_digest=validate_recorded_seal(seal,COMMIT);recorded_required_inputs(seal)
-    for name in seal['files']:assert bodies['source/'+COMMIT+'/tree/'+name]==recorded_source(name),name
-    policy=json.loads((ROOT/'agents/response-policy.json').read_bytes());cache_bindings=recorded_quality_sources()
+        seal=original('source/'+commit+'/manifest.json')
+        assert seal['format']=='iot-sealed-llm-ci-v1' and seal['commit']==commit and len(seal['files'])==size
+        as_run=bound_git_sources(seal)
+        for name,body in as_run.items():assert bodies['source/'+commit+'/tree/'+name]==body,name
+    source_digest=sha256(json.dumps(seal,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    declaration=json.loads(as_run['infra/ci/agents-source.json'])
+    assert declaration['schema_version']==1 and set(declaration['required'])<=as_run.keys()
+    for relative in declaration['quality_manifests']:
+        assert set(json.loads(as_run[relative])['files'])<=as_run.keys()
+    policy=json.loads(as_run['agents/response-policy.json']);cache_bindings=historical_mcp_cache_bindings(as_run)
     feature=original('features/agent-feature-29k/verification.json')
     assert feature['passed'] and feature['machines']==200 and feature['model_version']=='6' and feature['ready']['ready']
-    assert feature['source_sha256']==sha256((ROOT/'scripts/refresh-demo-feature.py').read_bytes()).hexdigest()
+    assert feature['source_sha256']==sha256(as_run['scripts/refresh-demo-feature.py']).hexdigest()
     before=original('features/agent-feature-29k/physical-ttl-before.json');after=original('features/agent-feature-29k/physical-ttl-after.json')
     assert before=={'keys':0,'pttl_ms':[]} and after['keys']==len(after['pttl_ms'])==200
     assert all(0<x<=3600000 for x in after['pttl_ms'])
@@ -111,7 +116,7 @@ def verify():
     for role,number in ACCEPTED.items():
         prefix='release/'+role+'/'+str(number)+'/';job_prefix='jenkins/'+role+'/'
         configuration=ET.fromstring(bodies[job_prefix+'config.xml'])
-        assert configuration.find('definition/script').text.encode()==(ROOT/'infra/ci/Agents.Jenkinsfile').read_bytes()
+        assert configuration.find('definition/script').text.encode()==as_run['infra/ci/Agents.Jenkinsfile']
         for attempt in range(1,number+1):
             job=original(job_prefix+str(attempt)+'/build.json');expected='SUCCESS' if attempt==number or role=='coordinator' and attempt==2 else 'FAILURE'
             assert job['number']==attempt and not job['building'] and job['result']==expected
@@ -146,7 +151,7 @@ def verify():
             expected={Path(n).relative_to('infra/charts/'+chart).as_posix() for n in seal['files'] if n.startswith('infra/charts/'+chart+'/')}
             assert set(members)==expected
             for name,body in members.items():
-                source=recorded_source('infra/charts/'+chart+'/'+name)
+                source=as_run['infra/charts/'+chart+'/'+name]
                 if name=='Chart.yaml':
                     declared=scalar_chart(source)
                     if chart=='iot-agents':declared['appVersion']='0.2.2'
