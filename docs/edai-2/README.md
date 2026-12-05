@@ -4,7 +4,7 @@
 
 The assistant helps a technician investigate simulated industrial pumps. You can ask “How high is the failure risk for P-001, and what should I compare with its vibration readings?” The coordinator delegates the investigation. The retrieval specialist calls tools for the pump's sensor summary, model score and relevant passages. For a cohort investigation, the drift specialist requests a comparison against the training reference for the served model.
 
-The Feature API and KServe provide the failure-risk score. RAG Search API provides passages from the indexed simulator documents, with their source identities. The language model on the private GPU helps the agents choose tools and explain the results. [Current ML and LLM diagram](../architecture/ml-llm-platform-v20-notes.md) · [One recorded agent answer](agent_runtime_validation.md)
+The Feature API and KServe provide the failure-risk score. RAG Search API provides passages from the indexed simulator documents, with their source identities. The language model on the private GPU helps the agents choose tools and explain the results. [Current ML and LLM diagram](../architecture/ml-llm-platform-v21-notes.md) · [One recorded agent answer](agent_runtime_validation.md)
 
 ## Reading guide
 

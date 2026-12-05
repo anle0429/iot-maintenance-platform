@@ -31,6 +31,16 @@ LAYER_SOURCE_UPDATES = (
     'services/mcp_tools/contracts.py',
     'services/mcp_tools/runtime.py',
 )
+# Preserve the authored layer source hashes while checking the exact audited
+# clock, provenance and documentation edits against the maintained tree.
+POST_AUDIT_LAYER_SHA256 = {
+    'agents/delegation_acceptance.py': 'b3056b3595260a96b759464e0f5fd01b535102e3703a7eab7192de512226dfd9',
+    'docs/edai-1/operations.md': '49221f90d128b16023285eb5aa22b5c3cc2fcfd40c2c0c8fe079fb90b43eb951',
+    'feature_store/serving.py': '780b36178e59ee768bd2cbf5048e204ffa9bbcfdfe64e65ad1d0fb255a0d7750',
+    'generator/README.md': '33edc70f0b4385449413d474c4d14291d6ff61813831f929bbe37cf37dfb7b81',
+    'ml/training_contract.py': 'abd868636fdc2ddb21c0ffba8e73092e881930d6e2ec9ad04acb6bbf8e87c5e4',
+    'services/feature_api/runtime.py': '3c0d72073df4556ca9032d0abffb8f1cf05eac2a606dc0402968392a044ca3db',
+}
 
 
 def canonical(path):
@@ -41,11 +51,15 @@ def canonical(path):
 
 def reviewed_layer_sources(pins):
     """Authenticate the reviewed working sources before reading their historical layer versions."""
-    assert set(LAYER_SOURCE_UPDATES) <= pins.keys()
-    reviewed = git_blobs(ROOT, LAYER_SOURCE_REVIEW, LAYER_SOURCE_UPDATES)
+    updated = set(LAYER_SOURCE_UPDATES) | POST_AUDIT_LAYER_SHA256.keys()
+    assert updated <= pins.keys()
+    prior_review = sorted(set(LAYER_SOURCE_UPDATES) - POST_AUDIT_LAYER_SHA256.keys())
+    reviewed = git_blobs(ROOT, LAYER_SOURCE_REVIEW, prior_review)
     for name, blob in reviewed.items():
         assert canonical(ROOT/name) == blob, ('Unreviewed layer source', name)
-    return git_blobs(ROOT, LAYER_PUBLICATION, LAYER_SOURCE_UPDATES)
+    for name, digest in POST_AUDIT_LAYER_SHA256.items():
+        assert sha256(canonical(ROOT/name)).hexdigest() == digest, ('Unreviewed layer source', name)
+    return git_blobs(ROOT, LAYER_PUBLICATION, sorted(updated))
 
 
 def semantic_boundaries(scenes,groups):

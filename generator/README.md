@@ -1,6 +1,6 @@
 # Pump source generator
 
-The generator separates simulated physical history from data delivery. Wear, load, failures and maintenance determine sensor values and operating state. Export retries, duplicates, schema changes, skew and late arrival are separate transport/data-quality effects.
+The generator simulates pump wear, load, failures and maintenance. It then adds late arrivals and duplicate deliveries to that history. Factory assignment and the schema cutover are set during simulation.
 
 | Boundary | Implementation |
 |---|---|
@@ -22,7 +22,9 @@ The development config uses 20 machines over 48 hours. Use new output names to p
 
 ## Observed data characteristics
 
-These are measurements of the persisted development source, not just configured probabilities. The [original quality report](../docs/evidence/day1/quality.json) records 35 passing checks. A fresh local run on 1 November 2026 reproduced all 35 checks and the same 57,600 unique events. Physical simulation and transport faults use separate random streams.
+The [original quality report](../docs/evidence/day1/quality.json) records 35 passing checks on the persisted development source. A local run on 1 November 2026 reproduced all 35 checks and the same 57,600 unique events.
+
+Late arrivals and duplicates use random streams separate from the pump process. Version 2 pressure noise uses the same per-pump stream as the physical simulation. Changing the schema cutover can therefore change later readings and failure onsets. To compare schema readers on a fixed history, reuse the same persisted source files.
 
 | Problem | Configuration | Observed output | Denominator / meaning |
 |---|---|---|---|

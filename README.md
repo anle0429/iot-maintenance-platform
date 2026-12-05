@@ -41,12 +41,12 @@ Live prediction and agent requests require access to the private lab and a fresh
 - **Agents.** The kagent coordinator delegates to retrieval and drift agents. Retrieval MCP calls Feature API and RAG Search API. Drift MCP reads a cohort from Feature API and calls Drift API to compare it with the served model’s reference. All three agents use one model route to the private GPU.
 - **Monitoring.** Airflow compares a rolling Parquet window with a saved training reference for offline drift. Prometheus scrapes separate RAG Search and Drift MCP metrics.
 
-[Interactive viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v20.html) · [PNG](docs/architecture/ml-llm-platform-v20.png) · [SVG](docs/architecture/ml-llm-platform-v20.svg) · [Animated SVG](docs/architecture/ml-llm-platform-v20.animated.svg) · [Excalidraw](docs/architecture/ml-llm-platform-v20.excalidraw)
+[Interactive viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v21.html) · [PNG](docs/architecture/ml-llm-platform-v21.png) · [SVG](docs/architecture/ml-llm-platform-v21.svg) · [Animated SVG](docs/architecture/ml-llm-platform-v21.animated.svg) · [Excalidraw](docs/architecture/ml-llm-platform-v21.excalidraw)
 
-<a href="https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v20.html">
+<a href="https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v21.html">
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/architecture/ml-llm-platform-v20.png">
-  <img alt="MLflow artifacts packaged for KServe, MCP calls to separate APIs, and three kagent agents sharing one route to GPU inference." src="docs/architecture/ml-llm-platform-v20.gif">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/architecture/ml-llm-platform-v21.png">
+  <img alt="MLflow artifacts packaged for KServe, MCP calls to separate APIs, and three kagent agents sharing one route to GPU inference." src="docs/architecture/ml-llm-platform-v21.gif">
 </picture>
 </a>
 

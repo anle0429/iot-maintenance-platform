@@ -11,7 +11,7 @@ $tag = Get-Date -Format 'yyyyMMdd-HHmmss'
 python -B -S scripts/audit-final-coursework.py --output "outputs/audit-$tag"
 ```
 
-The audit restores the [original receipt bundle](evidence_guide.md), checks all 117 rubric mappings and runs 59 artifact verifiers. To run an individual verifier first, restore once with `python -B -S scripts/unpack-evidence.py`. Neither operation starts services or sends a model request.
+The audit restores the [original receipt bundle](evidence_guide.md), checks all 117 rubric mappings and records each artifact verifier's exit code in `verification.json`. To run an individual verifier first, restore once with `python -B -S scripts/unpack-evidence.py`. Neither operation starts services or sends a model request.
 
 For a fresh local data run, use the [generator entry point](../../generator/README.md). Heavy data processing and native API tests have separate container/runtime requirements in their component reports.
 

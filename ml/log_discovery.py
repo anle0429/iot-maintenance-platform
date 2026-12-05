@@ -1,5 +1,4 @@
 """Render node-local, namespace-scoped Kubernetes log discovery while retaining the existing host log pipeline."""
-from pathlib import PurePosixPath
 import json,re
 from ml.log_monitoring import absolute,host_alias,render
 

@@ -16,7 +16,7 @@ The assistant obtains structured machine data and source-bound reference passage
 
 ## How they collaborate
 
-The diagram below records the earlier design with the knowledge reader inside Retrieval MCP. The current layout shows RAG Search API hosting that reader in its own Deployment. [Current architecture viewer](../architecture/ml-llm-platform-v20-notes.md)
+The diagram below records the earlier design with the knowledge reader inside Retrieval MCP. The current layout shows RAG Search API hosting that reader in its own Deployment. [Current architecture viewer](../architecture/ml-llm-platform-v21-notes.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="../images/assistant-classes.png">
