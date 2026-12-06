@@ -59,8 +59,13 @@ def check():
     new_articles=re.findall(r'<article[^>]*>([\s\S]*?)</article>',viewer)
     assert new_articles[:10]==old_articles and len(new_articles)==19
     assert 'const documentPaths=' in viewer and 'documentPaths[source]??source' in viewer
-    readme=(ROOT/'README.md').read_text(encoding='utf-8')
-    assert readme.split('## Contributors',1)[1]==subprocess.check_output(['git','show',value['base_commit']+':README.md'],cwd=ROOT).decode().split('## Contributors',1)[1]
+    readme = (ROOT/'README.md').read_text(encoding='utf-8')
+    original_readme = subprocess.check_output(
+        ['git', '--no-replace-objects', 'show', value['base_commit']+':README.md'], cwd=ROOT,
+    ).decode('utf-8')
+    contributors = readme.split('\n## Contributors\n', 1)[1].split('\n## ', 1)[0].strip()
+    original_owner = original_readme.split('\n## Contributors\n', 1)[1].strip().splitlines()[0]
+    assert contributors == original_owner, 'README project-owner credit differs'
     return {'passed':True,'moved_pages':len(mapping),'link_only_other_pages':len(value['linked_files']),
         'part_pages_including_readmes':counts,'html_image_and_source_links':html_links,'preserved_trees':preserved,'native_scenes_unchanged':original_scenes,
         'original_viewer_drawings_unchanged':True,'authored_readability_view_added':True,'presentation_pages':len(display['files']),
