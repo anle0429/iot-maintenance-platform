@@ -13,7 +13,7 @@ def label_snapshot(machine_id: str, at: datetime, status: str, failures: list[di
         return None, "censored"
     if any(event["machine_id"] == machine_id and at < event["start_ts"] <= end for event in maintenance):
         return None, "maintenance"
-    return int(any(event["machine_id"] == machine_id and at < event["failure_start_ts"] <= end for event in failures)), "eligible"
+    return int(any(event["machine_id"] == machine_id and at < event["failure_start_ts"] < end for event in failures)), "eligible"
 
 
 def available_window(readings: list[dict], at: datetime, seconds: int = 600) -> list[dict]:
