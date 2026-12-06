@@ -10,6 +10,8 @@ RUN JAVA_OPTS=-Xmx768m jenkins-plugin-cli --plugins \
     credentials-binding:728.v902a_273b_8947 \
     credentials:1514.vb_01eb_014e7d4 \
     plain-credentials:199.v9f8e1f741799 \
+    github-branch-source:1988.v87ea_66346560 \
     pipeline-stage-view:2.41
 COPY infra/ci/Jenkinsfile /opt/iot-ci/Jenkinsfile
 COPY infra/ci/jenkins-bootstrap.groovy /usr/share/jenkins/ref/init.groovy.d/coursework.groovy
+COPY infra/ci/jenkins-mutation-jobs.groovy /usr/share/jenkins/ref/init.groovy.d/mutation-jobs.groovy
