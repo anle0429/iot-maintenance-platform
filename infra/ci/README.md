@@ -23,7 +23,7 @@ A Feature API change also selects Drift, Drift Eventing and MCP/RAG Search becau
 |---|---|
 | Temporal and training | Cosmic Ray on `pipelines/temporal.py`, `feature_store/training_samples.py`, `ml/training_contract.py` and `ml/evaluation.py`. |
 | Serving | mutmut on the seven Feature API, predictor and A/B modules in [pyproject.toml](../../pyproject.toml). |
-| Drift | mutmut on the [drift API package](../drift-api/mutation.toml). |
+| Drift | mutmut on the [drift API package](../drift-api/mutation.toml) with the comparison API, binary CloudEvent and release/retention tests. |
 | Drift Eventing | mutmut on the [HTTP and CloudEvent modules](../eventing/mutmut.toml) with the eventing tests. The HTTP module also runs in the Drift campaign. |
 | API Observability | mutmut on the [shared API wrapper](../observability/mutmut.toml). |
 | LLM Observer | mutmut on the [five observer modules](../llm-observability/mutmut.toml). |
@@ -36,9 +36,10 @@ The recurring scope covers the existing native mutation profiles and the additio
 ## Reports and merge gate
 
 - The runner extracts the declared Git tree into a fresh directory per campaign, runs the original selected test suite, and rejects a failed, skipped or empty baseline. The Go baseline also requires statement coverage above 90%.
+- The agent security campaign restores the verified receipt bundle in its disposable directory before running the answer acceptance tests that consume archived fixtures.
 - Every build starts a fresh mutation session. Release-job result reuse stays in the existing release jobs. The worker hashes the checked-out test environment inputs and compares them with its provisioned manifest. A lock change requires a matching environment before a score is accepted. Outputs include the Git tree, engine and interpreter versions, installed dependencies, target source digests, and the arguments, elapsed time and exit code of each phase.
 - Each campaign must score **strictly above 80%** using actual kills divided by the complete native inventory. Cosmic Ray's killed label must include pytest exit 1. Timeout or worker failures contribute to the denominator. Pending and skipped work fail the campaign. mutmut additionally requires all mutants to finish as killed or survived based on the raw pytest exits. Go uses named test failures from the native harness.
-- A failed campaign fails the build. The pipeline archives `mutation-report/` on success or failure. The original native inventories, survivor records and baseline outputs remain available for 90 days. Existing release coverage and deployment gates still apply. Configure the actual Jenkins PR status as a required check in GitHub after observing the status from a live PR. Commit status credentials belong to GitHub Branch Source on the controller. [Jenkins Multibranch](https://www.jenkins.io/doc/book/pipeline/multibranch/) · [GitHub Branch Source](https://plugins.jenkins.io/github-branch-source/)
+- A failed campaign fails the build. The pipeline archives `mutation-report/` on success or failure. The original native inventories, survivor records and baseline outputs remain available for 90 days. Existing release coverage and deployment gates still apply. In the controller's GitHub Branch Source settings for `iot-mutation-pr`, select a credential scoped to this repository. It needs read access to contents and pull requests and write access to commit statuses. Keep it in Jenkins credentials and out of the Jenkinsfile and test commands. On GitHub, make the status context published by a real PR build a required check on `main`. Verify it on a deliberately failing PR before relying on it. [Jenkins Multibranch](https://www.jenkins.io/doc/book/pipeline/multibranch/) · [GitHub Branch Source](https://plugins.jenkins.io/github-branch-source/)
 
 ## Setup and operation
 

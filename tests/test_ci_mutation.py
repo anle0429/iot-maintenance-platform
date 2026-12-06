@@ -117,3 +117,33 @@ def test_jenkins_uses_matching_jobs_with_separate_triggers():
     assert 'checkout scm' in pipeline and 'CHANGE_TARGET' in pipeline and 'git fetch --no-tags origin' in pipeline
     assert 'node(\'iot-mutation\')' in pipeline and 'disableConcurrentBuilds()' in pipeline
     assert pipeline.index('finally {') < pipeline.index('archiveArtifacts') < pipeline.index('deleteDir()')
+
+
+def test_agent_security_restores_archived_fixtures_before_baseline(ci, tmp_path, monkeypatch):
+    """Restore the archived answer fixture in the disposable checkout before testing."""
+    from sys import executable
+
+    work = tmp_path / 'work'
+    work.mkdir()
+    (work / 'answer.py').write_text('answer = 1\n')
+    fixture = work / 'restored-fixture.json'
+
+    def fake_run(command, cwd, env, output, log, timeout, commands):
+        """Mark restoration while preserving the expected engine version check."""
+        if log == 'engine.txt':
+            (output / log).write_text(ci.COSMIC_VERSION)
+        if log == 'evidence-restore.txt':
+            assert command[-1] == 'scripts/unpack-evidence.py' and cwd == work
+            fixture.write_text('{}')
+        return 0
+
+    def baseline_with_fixture(run, tests, output):
+        """Require the fixture to exist before the baseline starts."""
+        assert fixture.is_file()
+        raise ValueError('test baseline reached')
+
+    monkeypatch.setattr(ci, 'run_command', fake_run)
+    monkeypatch.setattr(ci, 'baseline', baseline_with_fixture)
+    report = ci.run_profile(ci.PROFILES['agent-security'], ['answer.py'], ['tests'], tmp_path / 'report', work,
+                            Path(executable))
+    assert report['error'] == 'test baseline reached'

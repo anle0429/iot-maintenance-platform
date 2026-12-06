@@ -43,6 +43,7 @@ class Profile:
     modules: tuple[str, ...] = ()
     tests: tuple[str, ...] = ()
     timeout: int = 3600
+    restore_evidence: bool = False
 
 
 PROFILES = {
@@ -64,7 +65,7 @@ PROFILES = {
     'agent-security': Profile('cosmic', modules=('agents/admission.py', 'agents/answer_acceptance.py'), tests=(
         'tests/test_agent_admission.py', 'tests/test_agent_admission_ci.py', 'tests/test_agent_answer_acceptance.py',
         'tests/test_admission_cli_observed.py',
-    )),
+    ), restore_evidence=True),
     'model-control': Profile('go', modules=('tools/model-control/main.go',), tests=('go test -count=1 -json .',)),
 }
 
@@ -406,6 +407,9 @@ def run_profile(profile, modules, tests, output, work, python):
             if installed != expected[profile.environment]:
                 raise ValueError(f'Unexpected {engine} version: {installed}')
             report['engine_version'] = installed
+            if profile.restore_evidence and run_command([python, '-B', '-S', 'scripts/unpack-evidence.py'], work, env,
+                                                        output, 'evidence-restore.txt', 180, commands):
+                raise ValueError('Archived baseline fixtures could not be restored')
             report['baseline_tests'] = baseline(run, tests, output)
         if profile.config:
             config = (work / profile.config).read_bytes()
