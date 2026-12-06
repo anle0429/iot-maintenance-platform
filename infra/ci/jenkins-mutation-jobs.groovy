@@ -2,6 +2,7 @@
 import com.cloudbees.hudson.plugins.folder.computed.PeriodicFolderTrigger
 import hudson.plugins.git.GitSCM
 import hudson.plugins.git.BranchSpec
+import hudson.plugins.git.UserRemoteConfig
 import hudson.triggers.TimerTrigger
 import jenkins.branch.BranchSource
 import jenkins.model.Jenkins
@@ -28,13 +29,12 @@ if (controller.getItem('iot-mutation-pr') == null) {
   job.save()
 }
 
-if (controller.getItem('iot-mutation-nightly') == null) {
-  def job = controller.createProject(WorkflowJob, 'iot-mutation-nightly')
-  def main = new GitSCM(url)
-  main.getBranches().clear()
-  main.getBranches().add(new BranchSpec('*/main'))
+def nightly = controller.getItem('iot-mutation-nightly')
+if (nightly == null || (nightly instanceof WorkflowJob && nightly.getDefinition() == null)) {
+  def main = new GitSCM([new UserRemoteConfig(url, 'origin', null, null)], [new BranchSpec('*/main')], null, null, [])
   def definition = new CpsScmFlowDefinition(main, scriptPath)
   definition.setLightweight(true)
+  def job = nightly ?: controller.createProject(WorkflowJob, 'iot-mutation-nightly')
   job.setDefinition(definition)
   job.addProperty(new PipelineTriggersJobProperty([new TimerTrigger('TZ=Etc/UTC\n15 8 * * *')]))
   job.save()
