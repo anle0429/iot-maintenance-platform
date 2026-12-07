@@ -68,7 +68,7 @@ def label_snapshots(snapshots: DataFrame, failures: DataFrame,
     result = snapshots.join(future, ["machine_id", "event_timestamp"]).join(intervention, ["machine_id", "event_timestamp"])
     result = result.withColumn("label_end_ts", F.expr("event_timestamp + INTERVAL 1 HOUR"))
     result = result.withColumn("label_available_ts", F.expr("label_end_ts + INTERVAL 30 SECONDS"))
-    result = result.withColumn("label_status", F.when(F.col("operating_status") != "operating", "stopped")
+    result = result.withColumn("label_status", F.when(~F.col("operating_status").eqNullSafe("operating"), "stopped")
         .when(F.col("label_end_ts") >= F.lit(observation_end).cast("timestamp"), "censored")
         .when(F.col("interventions") > 0, "maintenance").otherwise("eligible"))
     return result.withColumn("failure_in_next_1h", F.when(F.col("label_status") == "eligible",
