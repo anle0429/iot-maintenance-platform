@@ -44,10 +44,16 @@ def execute(stage, operation):
                str(work/'outputs'): {'bind': '/work/outputs', 'mode': 'rw'},
                str(Path('/srv/iot-fast/ci')/release): {'bind': '/tmp/spark', 'mode': 'rw'}}
     client = docker.from_env()
+    gms = client.containers.get('iot-datahub-datahub-gms-1')
+    bridges = [network['NetworkID'] for name, network in gms.attrs['NetworkSettings']['Networks'].items()
+               if (name == 'iot-metadata' or name.startswith('iot-metadata-'))
+               and 'datahub-gms' in (network.get('Aliases') or [])]
+    if not gms.attrs['State']['Running'] or len(bridges) != 1 or not bridges[0]:
+        raise ValueError('Expected one active DataHub metadata bridge with its DNS alias')
     runtime_options = {'entrypoint': ['python3', '-m', 'pipelines.ci_metadata']} if publish else {}
     container = client.containers.run(image, command, detach=True, working_dir='/work',
         environment={'PYTHONPATH': '/opt/iot-release', 'DATAHUB_GMS_URL': 'http://datahub-gms:8080'},
-        volumes=volumes, network='iot-metadata', mem_limit='2g' if publish else '5g',
+        volumes=volumes, network=bridges[0], mem_limit='2g' if publish else '5g',
         nano_cpus=1_000_000_000 if publish else 2_000_000_000,
         labels={'iot.ci.release': release, 'iot.stage': stage, 'iot.operation': operation}, **runtime_options)
     receipt = work/'outputs'/f'{stage}-{operation}-container.json'

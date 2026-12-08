@@ -61,7 +61,13 @@ def verify():
         for name,pin in seal['files'].items():
             original=bodies[prefix+'tree/'+name];assert sha256(original).hexdigest()==pin
             if folder in {'assistant-samples-5e5872a6-b','assistant-data-eval-3985fd22'}:
-                current=(ROOT/name).read_bytes();assert current==original or current.replace(b'\r\n',b'\n')==original,name
+                current=(ROOT/name).read_bytes();expected=original
+                if name=='pipelines/features.py':
+                    # The original capture stays pinned. Only the null-status fix may differ in the current checkout.
+                    old=b'F.when(F.col("operating_status") != "operating", "stopped")'
+                    assert original.count(old)==1,name
+                    expected=original.replace(old,b'F.when(~F.col("operating_status").eqNullSafe("operating"), "stopped")',1)
+                assert current==expected or current.replace(b'\r\n',b'\n')==expected,name
     source_keys=['feature_store/staged_job.py','feature_store/staged_push.py','feature_store/staging_contract.py',
                  'feature_store/outbox.py','feature_store/push.py','feature_store/common.py','scripts/ci-stream-push.py',
                  'infra/ci/StreamPush.Jenkinsfile','infra/ci/iot_ci_stream_push.py']

@@ -15,6 +15,8 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 DAGS = {'dp1': 'iot_ci_dp1_bronze', 'dp2': 'iot_ci_dp2_warehouse', 'dp3': 'iot_ci_dp3_features'}
+SPARK_RUNTIME = 'iot-coursework-spark:3.5.9'
+GOLD_TEST = 'tests/test_gold_pipeline_spark.py'
 
 
 def save(path, value):
@@ -44,6 +46,23 @@ def api(path, token=None, body=None):
         raise RuntimeError(f'Private Airflow HTTP {error.code}; credentials and response body omitted') from None
 
 
+def test_gold_spark(source, log):
+    """Run the Gold fixtures before deployment and retain the native console even on failure."""
+    image = subprocess.check_output(['docker', 'image', 'inspect', SPARK_RUNTIME, '--format', '{{.Id}}'], text=True).strip()
+    try:
+        with log.open('wb') as stream:
+            subprocess.run(['docker', 'run', '--rm', '--pull', 'never', '--network', 'none', '--read-only',
+                '--tmpfs', '/tmp:rw,nosuid,nodev,exec,size=512m', '--cpus', '2', '--memory', '3g',
+                '--env', 'SPARK_LOCAL_IP=127.0.0.1', '--env', 'IOT_REQUIRE_SPARK=1', '--env', 'PYTHONPATH=/src',
+                '--mount', f'type=bind,src={source},dst=/src,readonly', '--workdir', '/src', image,
+                '--master', 'local[2]', '--conf', 'spark.driver.memory=1g', f'/src/{GOLD_TEST}', '-v'],
+                stdout=stream, stderr=subprocess.STDOUT, check=True)
+    finally:
+        if log.exists():
+            print(log.read_text(encoding='utf-8', errors='replace'), end='', flush=True)
+    return image
+
+
 def run(args):
     """Verify the sealed commit before each phase; successful CI must finish the real scheduler tasks."""
     commit = os.environ['IOT_CI_COMMIT']
@@ -70,7 +89,10 @@ def run(args):
     if args.phase == 'test':
         started = time.monotonic()
         subprocess.run(['python3', '-m', 'unittest', 'tests.test_orchestration_contract',
-            'tests.test_chunk_source', 'tests.test_chunked', '-v'], cwd=ROOT, check=True)
+            'tests.test_chunk_source', 'tests.test_chunked', 'tests.test_temporal', '-v'], cwd=ROOT, check=True)
+        if GOLD_TEST not in seal['files']:
+            raise ValueError('Gold regression fixture is missing from the sealed source')
+        spark_image = test_gold_spark(seal_path.parent/'tree', out/'gold-spark.log')
         for name in ['scripts/ci-data-pipelines.py', 'infra/ci/iot_ci_data_pipelines.py']:
             compile((ROOT/name).read_text(), name, 'exec')
         # A validator module was added after the historical pilot receipt. Requalify the
@@ -80,9 +102,9 @@ def run(args):
         source_receipt = out/'source-receipt.json'
         validation_receipt(deploy/'data/source/orchestration-pilot', source_receipt)
         save(out/'test.json', {'passed': True, 'commit': commit, 'release': release, 'source_seal_sha256': digest(seal_path),
-            'source_receipt_sha256': digest(source_receipt),
+            'source_receipt_sha256': digest(source_receipt), 'gold_spark_image_id': spark_image,
             'seconds': time.monotonic()-started,
-            'scope': 'Existing known-answer generator, source receipt, corruption, replay and artifact-boundary tests. Native Spark checks also run after deployment.'})
+            'scope': 'Generator, source receipt, corruption, replay, artifact-boundary and temporal tests. Native Gold regression tests run before build; DP2 and DP3 validate persisted outputs before publication.'})
     elif args.phase == 'build':
         if not json.loads((out/'test.json').read_text())['passed']:
             raise ValueError('Tests must pass before build')
@@ -110,8 +132,10 @@ def run(args):
         scratch.mkdir(parents=True, exist_ok=False)
         scratch.chmod(0o1777)
         images = {}
-        for kind, runtime in [('spark', 'iot-coursework-spark:3.5.9'), ('metadata', 'iot-coursework-metadata:1.6.0')]:
+        for kind, runtime in [('spark', SPARK_RUNTIME), ('metadata', 'iot-coursework-metadata:1.6.0')]:
             base = subprocess.check_output(['docker', 'image', 'inspect', runtime, '--format', '{{.Id}}'], text=True).strip()
+            if kind == 'spark' and base != json.loads((out/'test.json').read_text())['gold_spark_image_id']:
+                raise ValueError('Spark runtime differs from the one tested by the Gold regressions')
             tag = 'iot-ci-'+kind+':'+release
             subprocess.run(['docker', 'build', '--build-arg', 'RUNTIME='+runtime,
                 '--label', 'org.opencontainers.image.revision='+commit,
