@@ -2,7 +2,7 @@
 
 The assistant helps a technician investigate pump readings, failure risk and relevant maintenance passages. The coordinator delegates work to specialist agents and returns an answer that can be checked against their actual tool results.
 
-Open the current diagram and select **Agent calls** to see who calls each service. Select **Shared LLM** to follow requests to the private GPU or **RAG** to follow document lookup. [Current architecture and viewer](../architecture/ml-llm-platform-v21-notes.md)
+Open the current diagram and select **Agent calls** to see who calls each service. Select **Shared LLM** to follow requests to the private GPU or **RAG** to follow document lookup. [Current architecture and viewer](../diagrams/README.md#current-platform-diagrams)
 
 The earlier routing diagram below is part of the recorded GPU and agent checkpoint.
 

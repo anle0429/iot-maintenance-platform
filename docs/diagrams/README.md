@@ -4,18 +4,18 @@
 
 | View | Follow this workflow | Files |
 |---|---|---|
-| Data Platform v16 | Airflow launches DP1–DP3 in Spark job containers. Follow each stage's reads and writes, or trace Kafka and Flink through monitoring publication. | [Viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/data-platform-v16.html) · [Static SVG](../architecture/data-platform-v16.svg) · [Excalidraw](../architecture/data-platform-v16.excalidraw) |
-| ML + LLM Platform v21 | Trace the model artifact from MLflow to KServe, the MCP calls to their APIs, or the shared inference route for the three kagent agents. | [Viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v21.html) · [Static SVG](../architecture/ml-llm-platform-v21.svg) · [Excalidraw](../architecture/ml-llm-platform-v21.excalidraw) · [Notes](../architecture/ml-llm-platform-v21-notes.md) |
+| Data Platform v17 | **Stream monitoring** follows Kafka and Flink through retained windows to monitoring Parquet and Redis. **Rolling batch features** highlights the separate eight-input materialization path. | [Viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/data-platform-v17.html) · [Static SVG](../architecture/data-platform-v17.svg) · [Excalidraw](../architecture/data-platform-v17.excalidraw) |
+| ML + LLM Platform v22 | Follow the eight rolling inputs from batch Parquet through Feast and serving Redis to the Feature API and KServe. The Feature API area shows one scored case and one late-status replay. | [Viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v22.html) · [Static SVG](../architecture/ml-llm-platform-v22.svg) · [Excalidraw](../architecture/ml-llm-platform-v22.excalidraw) · [Case evidence](../edai-1/feature_api.md#two-prediction-cases) |
 
-Use **Read labels** for the small labels and select a flow to highlight its arrows. The root README uses GIF previews with a PNG fallback for reduced motion.
+Use **Read labels** for the small labels and select a flow to highlight its arrows. The root README shows the static PNGs.
 
-In Data Platform v16, the Spark job cards next to the tables expand the work launched by Airflow. Dashed green arrows show what each Spark job reads, solid blue arrows show what it writes, and the brown disk arrow shows where the files are mounted. **Run D** names the recorded final streaming run whose SQLite snapshot Jupyter opens for SQL inspection.
+In Data Platform v17, the Spark job cards next to the tables expand the work launched by Airflow. Dashed green arrows show what each Spark job reads, solid blue arrows show what it writes, and the brown disk arrow shows where the files are mounted. **Run D** names the recorded final streaming run whose SQLite snapshot Jupyter opens for SQL inspection. The batch materialization panel shows the Docker experiment. The selected predictor release uses the serving Redis shown in the ML + LLM view.
 
-In ML + LLM Platform v21, **REF** means a repeated operator, file or service shown closer to the step that uses it. The three route cards inside **Agentgateway** belong to one gateway. **Trace** in the viewer highlights a drawn arrow and its endpoints. Moving dots illustrate direction.
+In ML + LLM Platform v22, **REF** means a repeated operator, file or service shown closer to the step that uses it. The three route cards inside **Agentgateway** belong to one gateway. **Trace** in the viewer highlights a drawn arrow and its endpoints. Moving dots illustrate direction.
 
 ## Recorded platform overview
 
-[Earlier ML + LLM Platform v20](../architecture/ml-llm-platform-v20-notes.md)
+[Earlier ML + LLM Platform v21 notes](../architecture/ml-llm-platform-v21-notes.md) · [v20 notes](../architecture/ml-llm-platform-v20-notes.md)
 
 The [platform architecture overview](../images/platform-architecture.svg) ([editable Excalidraw](platform-architecture.excalidraw), [GIF](../images/platform-architecture.gif), [motion SVG](../images/platform-architecture.animated.svg)) groups the components covered in the earlier review. The [execution guide](execution-guide.md#main-platform-architecture) explains that view and links the detailed B1, S1, T1, P1, K1, A1 and D1 paths.
 

@@ -1,0 +1,40 @@
+{
+  "source_commit": "6318bfd50c66190d654e0026293450f1e0dca698",
+  "scope": "Local in-process Feature API replay of retained synthetic Day2 Parquet. Recorded feature lookup is substituted for Feast/Redis; no deployed endpoint or KServe request.",
+  "inputs": {
+    "day2_inventory_sha256": "fab1671cd8692ed0a03302157cc1b40c85fffee42cc125e6eda80a3ba6c0a287",
+    "day2_source_manifest_sha256": "5e7453052f0236ba21cc68bb5b141bdd2eb107675872a2fc91d293fddc1656c9",
+    "tables": {
+      "silver/stg_telemetry": 4,
+      "gold/training_failure_1h": 4
+    }
+  },
+  "machine_id": "P-014",
+  "cutoff_utc": "2026-10-01T10:50:00+00:00",
+  "latest_received_at_cutoff": {
+    "event_id": "E-1ed6cc44e8b36e11-P-014-000649",
+    "status": "failed",
+    "event_ts": "2026-10-01T10:49:00+00:00",
+    "received_ts": "2026-10-01T10:49:01+00:00"
+  },
+  "status_record_at_cutoff_received_late": {
+    "event_id": "E-1ed6cc44e8b36e11-P-014-000650",
+    "status": "operating",
+    "event_ts": "2026-10-01T10:50:00+00:00",
+    "received_ts": "2026-10-01T10:50:02+00:00"
+  },
+  "offline_failure_in_next_1h": 0,
+  "reading_count_10m": 9,
+  "latest_feature_arrival_utc": "2026-10-01T10:49:01+00:00",
+  "lookup": {
+    "status": 200,
+    "feature_count": 8
+  },
+  "predict": {
+    "status": 409,
+    "body": {
+      "detail": "Prediction is defined only while the machine is operating"
+    },
+    "model_calls": 0
+  }
+}

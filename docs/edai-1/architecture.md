@@ -4,6 +4,13 @@ Start with a technician who sends pump ID `P-001` for a next-hour failure risk s
 
 Spark prepares historical features and labels for training. Airflow launches the data jobs, Kubeflow runs training and Jenkins deploys the selected model. The maintenance assistant uses the same prediction API alongside document search and cohort drift tools. [Current platform diagrams](../diagrams/README.md#current-platform-diagrams) · [Agent walkthrough](../edai-2/llm_platform.md) · [Demo guide](operations.md)
 
+## Monitoring and prediction inputs
+
+| Path | What it produces and who reads it |
+|---|---|
+| Kafka → Flink → retained windows → Airflow publication | Flink finalizes ten-minute windows with reading count, temperature sum, temperature mean and maximum vibration. The offline and online jobs publish monitoring history to Parquet and the latest monitoring values to Redis. [Flink aggregation](../../pipelines/stream_job.py#L102) · [Publication and replay evidence](ci_stream_push.md) |
+| Silver → Spark rolling batch → Parquet → Feast → serving Redis → Feature API → KServe | Spark computes the eight model inputs from readings available at each cutoff and from machine and prior-failure history. Feast also reads the historical Parquet for training, where next-hour failure labels are joined separately. The Feature API checks a separate operating context from Silver before it sends the rolling inputs to the model. [Batch feature SQL](../../pipelines/bounded_features.py#L31) · [Serving preparation](../../feature_store/serving.py#L39) · [KServe call](../../services/feature_api/runtime.py#L92) |
+
 ## Scope and runtime
 
 The control and data lab runs on an 8-vCPU/64-GiB Google Cloud VM. A separate private 4-vCPU/15-GiB worker with one 16-GiB V100 serves the agent model. The CPU VM hosts the K3s server and the GPU VM joins the same cluster as a worker. Docker containers and host services provide the remaining components. Shared data and scratch volumes hold datasets, model artifacts and service state. Administration uses loopback ports and IAP.
@@ -64,6 +71,8 @@ With a valid runtime and an unexpired lease, the demonstration covers:
 | Feature lookup with an expired lease or invalid upstream data | 503 | Inference cannot safely proceed |
 
 The response retains feature timestamps, source/protocol hashes and model provenance. The risk score is not a calibrated real-world failure probability. See [API validation](api_validation.md), [serving CI](ci_serving.md) and the [after-restart checks](final_audit.md).
+
+Follow the [two prediction cases](feature_api.md#two-prediction-cases) for a recorded score and a Day2 replay where the operating-state update arrived after the cutoff.
 
 ## Batch data and feature stores
 

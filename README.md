@@ -6,21 +6,21 @@ A predictive maintenance platform for industrial pumps, developed as coursework 
 
 ### Data Platform
 
-Airflow launches Spark batch jobs. Kafka and Flink replay deliveries and build monitoring windows. Airflow publishes retained windows to Parquet and the latest aggregates to Redis.
+Kafka and Flink replay pump telemetry and produce four monitoring aggregates in finalized ten-minute windows. Airflow publishes those windows to Parquet and monitoring Redis. A separate Spark batch job prepares the eight rolling inputs used by the failure-risk model.
 
-[![Data Platform architecture showing the Spark batch pipeline and the Kafka and Flink replay path, with Airflow publishing monitoring data to Parquet and Redis.](docs/architecture/data-platform-v16.png)](docs/architecture/data-platform-v16.png)
+[![Data Platform architecture showing separate Spark rolling model inputs and Flink monitoring publication.](docs/architecture/data-platform-v17.png)](docs/architecture/data-platform-v17.png)
 
-[Interactive viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/data-platform-v16.html) · [Excalidraw](docs/architecture/data-platform-v16.excalidraw)
+[Interactive viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/data-platform-v17.html) · [Excalidraw](docs/architecture/data-platform-v17.excalidraw)
 
 ### ML + LLM Platform
 
-Kubeflow trains on separate features and labels. Jenkins packages the selected MLflow model for KServe and switches the Feature API after release checks. Before scoring, the Feature API checks data freshness and pump operating status. Agents reach their tools through Agentgateway and share a private GPU inference route.
+Kubeflow trains on the rolling batch features and separate next-hour failure labels. For serving, Feast materializes the eight rolling inputs into serving Redis. The Feature API checks freshness and the latest operating status available at the prediction cutoff before sending the eight inputs to KServe. The maintenance agents use this API alongside document search and drift tools.
 
-[![ML and LLM Platform architecture showing Kubeflow training, MLflow and Jenkins releases, KServe prediction, and maintenance agents using dedicated APIs and a shared GPU.](docs/architecture/ml-llm-platform-v21.png)](docs/architecture/ml-llm-platform-v21.png)
+[![ML and LLM Platform architecture showing the rolling batch inputs, API eligibility checks, KServe prediction and maintenance agents.](docs/architecture/ml-llm-platform-v22.png)](docs/architecture/ml-llm-platform-v22.png)
 
-[Interactive viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v21.html) · [Excalidraw](docs/architecture/ml-llm-platform-v21.excalidraw)
+[Interactive viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v22.html) · [Excalidraw](docs/architecture/ml-llm-platform-v22.excalidraw)
 
-[Architecture guide and detailed diagrams](docs/diagrams/README.md)
+[Architecture guide and detailed diagrams](docs/diagrams/README.md) · [Two prediction cases with code and evidence](docs/edai-1/feature_api.md#two-prediction-cases)
 
 ## Generate data locally
 
