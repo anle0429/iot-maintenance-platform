@@ -2,8 +2,9 @@
 
 ## Architecture
 
-- [Data Platform viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/data-platform-v16.html)
-- [ML & LLM Platform viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v21.html)
+- [Data Platform viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/data-platform-v17.html)
+- [ML & LLM Platform viewer](https://htmlpreview.github.io/?https://github.com/anle0429/iot-maintenance-platform/blob/main/docs/architecture/ml-llm-platform-v22.html)
+- [Follow two pump prediction cases](edai-1/feature_api.md#two-prediction-cases)
 - [Architecture diagram index](diagrams/README.md)
 
 ## Components

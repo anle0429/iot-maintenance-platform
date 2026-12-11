@@ -7,7 +7,7 @@
 | Input → output | An authenticated tool call returns sensor features, a prediction, ranked document passages or a drift assessment. |
 | Validation | [Original SDK and rollback run](#native-deployment-and-failure-checks) · [Later Search scaling and serving-model drift](../architecture/ml-llm-platform-v18-notes.md#cpu-lab-verification-on-november-24-2026) |
 
-The two private MCP services give the specialist agents access to the platform's APIs. Retrieval MCP calls the Feature API for pump features and predictions and calls RAG Search API for documents. Drift MCP builds a cohort from Feature API responses and submits it to Drift API. The later implementation is shown in the current diagram. [Current ML and LLM architecture](../architecture/ml-llm-platform-v21-notes.md)
+The two private MCP services give the specialist agents access to the platform's APIs. Retrieval MCP calls the Feature API for pump features and predictions and calls RAG Search API for documents. Drift MCP builds a cohort from Feature API responses and submits it to Drift API. The later implementation is shown in the current diagram. [Current ML and LLM architecture](../diagrams/README.md#current-platform-diagrams)
 
 The recorded SDK and rollback runs below retain their original workload and version. [API quality results](mcp_quality_evidence.md) · [Recorded specialist answers and coordinator delegation](gpu_agent_routing.md)
 
